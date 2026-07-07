@@ -13,6 +13,10 @@ import '../../../../core/theme/widgets.dart';
 import '../../domain/recurrence.dart';
 import '../providers.dart';
 import '../widgets/recurrence_sheet.dart';
+// ponytail: importing one screen's pure helper into another beats copying the
+// dedupe logic or hoisting it to a new util file for a second caller. If a
+// third caller appears, move distinctTags to a shared domain/util file then.
+import 'home_screen.dart' show distinctTags;
 
 class AddEditReminderScreen extends ConsumerStatefulWidget {
   const AddEditReminderScreen(
@@ -194,9 +198,9 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       nagMinutes: _nag,
       isTemplate: _isTemplate,
       headsUpMinutes: _headsUp == 0 ? null : _headsUp,
-      // ponytail: free text, no length cap and no autocomplete against existing
-      // tags — trim-to-null is the whole input. Add suggestions only if typos
-      // become a real complaint.
+      // ponytail: free text, no length cap — trim-to-null is the whole input.
+      // Tap-to-fill suggestion chips (plan 23) cover typo-avoidance;
+      // deliberately not live autocomplete or normalization.
       tag: _tag.text.trim().isEmpty ? null : _tag.text.trim(),
       createdAt: _createdAt ?? now,
       updatedAt: now,
@@ -242,6 +246,15 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
+    // Suggestion tags: derived the same way home's filter chips are — strip
+    // templates, then distinctTags. `.value ?? []` keeps the field usable during
+    // the stream's loading/error microtask (no chips, no crash).
+    // ponytail: no "hide the tag already typed" filter and no cap — a Wrap flows
+    // to a second line on its own; add a cap only if someone has 30+ tags.
+    final suggestions = distinctTags([
+      for (final r in ref.watch(remindersStreamProvider).value ?? const <Reminder>[])
+        if (!r.isTemplate) r
+    ]);
     if (!_loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return Scaffold(
       body: SafeArea(
@@ -635,24 +648,51 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                   ]),
                 ),
                 const SizedBox(height: 11),
-                // tag card: single free-text tag for home filtering
+                // tag card: single free-text tag for home filtering, plus
+                // tap-to-fill chips of existing tags (hidden when none exist).
                 TkCard(
-                  child: Row(children: [
-                    Icon(Icons.label_outline, size: 20, color: t.ic1),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: TextField(
-                        controller: _tag,
-                        style: body(14, FontWeight.w600, t.ink),
-                        decoration: InputDecoration(
-                          hintText: 'Add a tag (optional)',
-                          hintStyle: body(14, FontWeight.w400, t.ink3),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Icon(Icons.label_outline, size: 20, color: t.ic1),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: TextField(
+                          controller: _tag,
+                          style: body(14, FontWeight.w600, t.ink),
+                          decoration: InputDecoration(
+                            hintText: 'Add a tag (optional)',
+                            hintStyle: body(14, FontWeight.w400, t.ink3),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
                         ),
                       ),
-                    ),
+                    ]),
+                    if (suggestions.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      // ponytail: inline pill styled locally (like home's _TagChips),
+                      // not a new TkChip widget — a third copy still doesn't earn one.
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final tag in suggestions)
+                            GestureDetector(
+                              onTap: () => _tag.text = tag,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: t.field,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: t.line),
+                                ),
+                                child: Text(tag, style: body(13, FontWeight.w600, t.ink2)),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ]),
                 ),
                 const SizedBox(height: 11),
