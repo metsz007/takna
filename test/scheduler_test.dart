@@ -69,6 +69,7 @@ Reminder _r({
   int offset = 0,
   String? soundKey,
   int nag = 0,
+  int? nagCount,
   int headsUp = 0,
   DateTime? dismissedUntil,
 }) =>
@@ -83,6 +84,7 @@ Reminder _r({
       offsetMinutes: offset,
       snoozeMinutes: 10,
       nagMinutes: nag,
+      nagCount: nagCount,
       headsUpMinutes: headsUp == 0 ? null : headsUp,
       dismissedUntil: dismissedUntil,
       isEnabled: true,
@@ -231,6 +233,40 @@ void main() {
     final plain = notifications.scheduled.where((id) => id == 'plain').length;
     final naggy = notifications.scheduled.where((id) => id == 'naggy').length;
     expect(naggy, greaterThan(plain));
+  });
+
+  // Per-reminder nagCount cases use one-time reminders: a recurring nagger
+  // saturates the 10-slot per-reminder cap regardless of count (a lower count
+  // just packs more occurrences in), so the difference is only observable on a
+  // single occurrence — same reason the test above uses a one-time reminder.
+  test('per-reminder nag count is threaded into scheduling', () async {
+    await db.upsert(_r(id: 'low', start: future, nag: 5, offset: 5, nagCount: 2));
+    await db.upsert(_r(id: 'high', start: future, nag: 5, offset: 5, nagCount: 8));
+    await scheduler.reconcile();
+
+    final low = notifications.scheduled.where((id) => id == 'low').length;
+    final high = notifications.scheduled.where((id) => id == 'high').length;
+    expect(low, lessThan(high)); // reads the column, not the constant
+  });
+
+  test('default nag count (null column) is behavior-neutral vs nagCount 8', () async {
+    await db.upsert(_r(id: 'nullc', start: future, nag: 5, offset: 5)); // NULL → 8
+    await db.upsert(_r(id: 'eight', start: future, nag: 5, offset: 5, nagCount: 8));
+    await scheduler.reconcile();
+
+    final nullc = notifications.scheduled.where((id) => id == 'nullc').length;
+    final eight = notifications.scheduled.where((id) => id == 'eight').length;
+    expect(nullc, eight);
+  });
+
+  test('nag count above the ceiling is clamped (no more than 8)', () async {
+    await db.upsert(_r(id: 'over', start: future, nag: 5, offset: 5, nagCount: 99));
+    await db.upsert(_r(id: 'cap', start: future, nag: 5, offset: 5, nagCount: 8));
+    await scheduler.reconcile();
+
+    final over = notifications.scheduled.where((id) => id == 'over').length;
+    final cap = notifications.scheduled.where((id) => id == 'cap').length;
+    expect(over, lessThanOrEqualTo(cap));
   });
 
   test('dismiss stops the current occurrence\'s nags, keeps the next set', () async {

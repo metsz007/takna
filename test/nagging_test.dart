@@ -46,4 +46,25 @@ void main() {
       occ.add(const Duration(minutes: 10)),
     ]);
   });
+
+  test('lower count yields fewer fires than the default ceiling', () {
+    // count 2: before + at-time + exactly 2 nags.
+    final two = occurrenceFireTimes(_r(nag: 5, offset: 15), occ, 2);
+    expect(two, [
+      occ.subtract(const Duration(minutes: 15)),
+      occ,
+      occ.add(const Duration(minutes: 5)),
+      occ.add(const Duration(minutes: 10)),
+    ]);
+    // Strictly fewer than the same reminder at the ceiling.
+    final eight = occurrenceFireTimes(_r(nag: 5, offset: 15), occ, 8);
+    expect(two.length, lessThan(eight.length));
+  });
+
+  test('count is honored exactly: strictly-after-occ entries == count', () {
+    for (final n in [2, 4, 8]) {
+      final fires = occurrenceFireTimes(_r(nag: 5, offset: 15), occ, n);
+      expect(fires.where((t) => t.isAfter(occ)).length, n);
+    }
+  });
 }

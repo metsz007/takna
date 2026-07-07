@@ -24,9 +24,11 @@ class Scheduler {
 
   static const _windowTotal = 60; // stay under iOS's 64 pending cap
   static const _perReminder = 10;
-  // ponytail: fixed nag ceiling for everyone — no per-reminder repeat count.
-  // A never-dismissed nagger stops after 8 re-rings instead of spamming the
-  // shade forever; make it per-reminder only if 3-nag vs 20-nag users appear.
+  // Verified deliverable ceiling: with the 10-slot per-reminder budget, one
+  // occurrence fits before + at-time + 8 nags (see plan 25's window math). A
+  // per-reminder nagCount is clamped to this — offering more would silently
+  // drop nags whenever an offset is also set. Nags are pre-queued, not
+  // re-armed, so this bound is real, not tunable per fire.
   static const _maxNags = 8;
 
   // Serialize reconciles: cancelAll + the schedule loop must not interleave
@@ -64,7 +66,8 @@ class Scheduler {
     // must keep re-ringing until then) — or immediately once dismissed.
     final fired = reminders.where((r) {
       if (r.rruleString != null) return false;
-      final fires = occurrenceFireTimes(r, r.startDateTime, _maxNags);
+      final fires = occurrenceFireTimes(
+          r, r.startDateTime, (r.nagCount ?? 8).clamp(1, _maxNags));
       final dismissed = r.dismissedUntil != null &&
           !r.startDateTime.isAfter(r.dismissedUntil!);
       return (fires.last.isBefore(now) || dismissed) &&
@@ -77,6 +80,7 @@ class Scheduler {
 
     final occurrences = <({Reminder r, DateTime fireAt, bool headsUp})>[];
     for (final r in reminders) {
+      final nags = (r.nagCount ?? 8).clamp(1, _maxNags);
       // A pending snooze fires at its exact time (no offset). No heads-up
       // before a snooze — a snooze is itself a "remind me later".
       final snooze = r.snoozedUntil;
@@ -97,7 +101,7 @@ class Scheduler {
       var count = 0;
       for (final occ in nextOccurrences(r, from, _perReminder)) {
         if (dismissed != null && !occ.isAfter(dismissed)) continue;
-        final fires = occurrenceFireTimes(r, occ, _maxNags);
+        final fires = occurrenceFireTimes(r, occ, nags);
         // A gentle nudge headsUp minutes before the real first fire
         // (fires.first == occ - offsetMinutes). Additive; the real fire below
         // is untouched. A heads-up already in the past is dropped by the floor

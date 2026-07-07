@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/nagging_test.dart
   - test/scheduler_test.dart

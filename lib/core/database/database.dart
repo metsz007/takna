@@ -36,6 +36,10 @@ class Reminders extends Table {
   // 0 = off; N = after firing, re-ring every N minutes until dismissed. The
   // nag fire times are never stored — recomputed each reconcile.
   IntColumn get nagMinutes => integer().withDefault(const Constant(0))();
+  // null = default 8 re-rings; N = re-ring at most N times (see picker: 2/4/8).
+  // Read as (nagCount ?? 8).clamp(1, _maxNags). Nullable (unlike nagMinutes) so
+  // existing Reminder(...) literals need no change. Ignored when nagMinutes==0.
+  IntColumn get nagCount => integer().nullable()();
   // null = off; N = post a gentle (non-alarm) heads-up N minutes before the
   // real fire. Additive — the real alarm/notification still fires. Nullable
   // (unlike nagMinutes) so existing Reminder(...) literals need no change.
@@ -92,7 +96,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -112,6 +116,7 @@ class AppDatabase extends _$AppDatabase {
           if (from < 11) await m.addColumn(reminders, reminders.movedDates);
           if (from < 12) await m.addColumn(reminders, reminders.headsUpMinutes);
           if (from < 13) await m.addColumn(reminders, reminders.isTemplate);
+          if (from < 14) await m.addColumn(reminders, reminders.nagCount);
         },
       );
 

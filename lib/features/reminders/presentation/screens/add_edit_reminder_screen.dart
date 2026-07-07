@@ -52,6 +52,9 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
   String? _soundKey;
   // 0 = off; N = re-ring every N minutes after fire time until dismissed.
   int _nag = 0;
+  // How many times to re-ring before giving up (see nag card picker: 2/4/8).
+  // Default 8 = pre-plan behavior; only meaningful when _nag > 0.
+  int _nagCount = 8;
   // 0 = off; N = a gentle heads-up notification N minutes before the fire.
   int _headsUp = 0;
   // true = save as a reusable template (hidden from home, never fires).
@@ -140,6 +143,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
     _challenge = r.challenge;
     _soundKey = r.soundKey;
     _nag = r.nagMinutes;
+    _nagCount = r.nagCount ?? 8;
     _headsUp = r.headsUpMinutes ?? 0;
     if (!asCopy) {
       // Identity field: an edit of a template stays a template; a copy leaves
@@ -196,6 +200,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       challenge: _challenge,
       soundKey: _soundKey,
       nagMinutes: _nag,
+      nagCount: _nagCount,
       isTemplate: _isTemplate,
       headsUpMinutes: _headsUp == 0 ? null : _headsUp,
       // ponytail: free text, no length cap — trim-to-null is the whole input.
@@ -544,6 +549,21 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                       labelOf: (v) => v == 0 ? 'Off' : '$v min',
                       onChanged: (v) => setState(() => _nag = v),
                     ),
+                    // ponytail: options 2/4/8 only — the verified ceiling is 8
+                    // (see plan 25 window math); no free number, no higher
+                    // option the rolling window can't honor.
+                    if (_nag > 0) ...[
+                      const SizedBox(height: 12),
+                      Text('How many times to re-ring before giving up.',
+                          style: body(12, FontWeight.w400, t.ink3)),
+                      const SizedBox(height: 8),
+                      TkSegmented<int>(
+                        options: const [2, 4, 8],
+                        value: _nagCount,
+                        labelOf: (v) => '$v×',
+                        onChanged: (v) => setState(() => _nagCount = v),
+                      ),
+                    ],
                   ]),
                 ),
                 const SizedBox(height: 11),
