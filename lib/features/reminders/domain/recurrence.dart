@@ -12,6 +12,19 @@ Set<int> decodeSkips(String? raw) =>
 
 String encodeSkips(Set<int> skips) => jsonEncode(skips.toList());
 
+/// User-relocated occurrences: original occurrence millis → new occurrence
+/// millis (both the wall-time value _rawOccurrences emits). Not derived data —
+/// explicit user input, like skippedDates.
+Map<int, int> decodeMoves(String? raw) => raw == null
+    ? {}
+    : {
+        for (final p in jsonDecode(raw) as List)
+          (p as List)[0] as int: p[1] as int
+      };
+
+String encodeMoves(Map<int, int> moves) =>
+    jsonEncode([for (final e in moves.entries) [e.key, e.value]]);
+
 /// Expands a reminder into its next [count] occurrence times (local wall
 /// time), starting strictly after [after]. One-time reminders yield their
 /// startDateTime if it's still in the future.
@@ -28,13 +41,22 @@ List<DateTime> nextOccurrences(Reminder r, DateTime after, int count) =>
 
 /// Like [nextOccurrences] but keeps skipped instants in the list, flagged —
 /// for UIs that show a skip in place (faded + undo) instead of hiding it.
-List<({DateTime at, bool skipped})> upcomingWithSkips(
+List<({DateTime at, bool skipped, DateTime? movedFrom})> upcomingWithSkips(
     Reminder r, DateTime after, int count) {
   final skips = decodeSkips(r.skippedDates);
-  return _rawOccurrences(r, after)
-      .take(count)
-      .map((d) => (at: d, skipped: skips.contains(d.millisecondsSinceEpoch)))
-      .toList();
+  final origByNew = {
+    for (final e in decodeMoves(r.movedDates).entries) e.value: e.key
+  };
+  return _rawOccurrences(r, after).take(count).map((d) {
+    final ms = d.millisecondsSinceEpoch;
+    return (
+      at: d,
+      skipped: skips.contains(ms),
+      movedFrom: origByNew.containsKey(ms)
+          ? DateTime.fromMillisecondsSinceEpoch(origByNew[ms]!)
+          : null,
+    );
+  }).toList();
 }
 
 /// Occurrence wall-times in [from, to), skip-filtered. Reuses the same lazy
@@ -47,22 +69,55 @@ List<DateTime> pastOccurrences(Reminder r, DateTime from, DateTime to) {
       .toList();
 }
 
-Iterable<DateTime> _rawOccurrences(Reminder r, DateTime after) {
-  if (r.rruleString == null) {
-    return r.startDateTime.isAfter(after) ? [r.startDateTime] : [];
+Iterable<DateTime> _rawOccurrences(Reminder r, DateTime after) sync* {
+  final moves = decodeMoves(r.movedDates);
+  // RDATE half: relocated instants still ahead of `after`, ascending.
+  final injected = (moves.values
+          .map(DateTime.fromMillisecondsSinceEpoch)
+          .where((d) => d.isAfter(after))
+          .toList()
+        ..sort())
+      .iterator;
+  var hasNext = injected.moveNext();
+
+  Iterable<DateTime> base() {
+    if (r.rruleString == null) {
+      return (r.startDateTime.isAfter(after) &&
+              !moves.containsKey(r.startDateTime.millisecondsSinceEpoch))
+          ? [r.startDateTime]
+          : const [];
+    }
+    final rule = RecurrenceRule.fromString(r.rruleString!.startsWith('RRULE:')
+        ? r.rruleString!
+        : 'RRULE:${r.rruleString!}');
+    final s = r.startDateTime;
+    final startUtc = DateTime.utc(s.year, s.month, s.day, s.hour, s.minute);
+    final a = after;
+    final afterUtc =
+        DateTime.utc(a.year, a.month, a.day, a.hour, a.minute, a.second);
+    // rrule asserts after >= start; a future-start series means every instance
+    // (including start itself) is already after [after], so iterate from start.
+    final instances = afterUtc.isBefore(startUtc)
+        ? rule.getInstances(start: startUtc)
+        : rule.getInstances(start: startUtc, after: afterUtc);
+    // EXDATE half: drop any occurrence the user relocated.
+    return instances
+        .map((d) => DateTime(d.year, d.month, d.day, d.hour, d.minute))
+        .where((d) => !moves.containsKey(d.millisecondsSinceEpoch));
   }
-  final rule = RecurrenceRule.fromString(
-      r.rruleString!.startsWith('RRULE:') ? r.rruleString! : 'RRULE:${r.rruleString!}');
-  final s = r.startDateTime;
-  final startUtc = DateTime.utc(s.year, s.month, s.day, s.hour, s.minute);
-  final a = after;
-  final afterUtc = DateTime.utc(a.year, a.month, a.day, a.hour, a.minute, a.second);
-  // rrule asserts after >= start; a future-start series means every instance
-  // (including start itself) is already after [after], so iterate from start.
-  final instances = afterUtc.isBefore(startUtc)
-      ? rule.getInstances(start: startUtc)
-      : rule.getInstances(start: startUtc, after: afterUtc);
-  return instances.map((d) => DateTime(d.year, d.month, d.day, d.hour, d.minute));
+
+  for (final b in base()) {
+    while (hasNext && !injected.current.isAfter(b)) {
+      yield injected.current;
+      hasNext = injected.moveNext();
+    }
+    yield b;
+  }
+  // Trailing injected values only reachable when base() is finite (one-time).
+  while (hasNext) {
+    yield injected.current;
+    hasNext = injected.moveNext();
+  }
 }
 
 /// All notification fire times for one occurrence anchored at [occ]: the

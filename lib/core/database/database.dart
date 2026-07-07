@@ -19,6 +19,10 @@ class Reminders extends Table {
   // JSON array of millisecondsSinceEpoch ints, one per skipped occurrence.
   // Null = no skips. User input (an explicit skip), not derived data.
   TextColumn get skippedDates => text().nullable()();
+  // JSON array of [originalMillis, newMillis] pairs — user-relocated
+  // occurrences (see recurrence.dart encodeMoves). Null = no moves. User input
+  // (an explicit reschedule), not derived data.
+  TextColumn get movedDates => text().nullable()();
   // Optional free-text tag for home filtering. Single tag per reminder; distinct
   // tags are derived in memory (never stored). Inert data — scheduler ignores it.
   TextColumn get tag => text().nullable()();
@@ -80,7 +84,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -97,6 +101,7 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(reminders, reminders.nagMinutes);
             await m.addColumn(reminders, reminders.dismissedUntil);
           }
+          if (from < 11) await m.addColumn(reminders, reminders.movedDates);
         },
       );
 

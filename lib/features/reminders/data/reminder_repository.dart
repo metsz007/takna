@@ -76,6 +76,28 @@ class ReminderRepository {
     await _scheduler.reconcile();
   }
 
+  /// Relocates one specific RRULE occurrence to [to]. Recurring only.
+  Future<void> move(String id, DateTime occurrence, DateTime to) async {
+    final r = await _db.getById(id);
+    if (r == null || r.rruleString == null) return;
+    final moves = decodeMoves(r.movedDates)
+      ..[occurrence.millisecondsSinceEpoch] = to.millisecondsSinceEpoch;
+    await _db.upsert(r.copyWith(
+        movedDates: Value(encodeMoves(moves)), updatedAt: DateTime.now()));
+    await _scheduler.reconcile();
+  }
+
+  /// Undoes a move, keyed on the *original* occurrence time.
+  Future<void> unmove(String id, DateTime occurrence) async {
+    final r = await _db.getById(id);
+    if (r == null) return;
+    final moves = decodeMoves(r.movedDates)
+      ..remove(occurrence.millisecondsSinceEpoch);
+    await _db.upsert(r.copyWith(
+        movedDates: Value(encodeMoves(moves)), updatedAt: DateTime.now()));
+    await _scheduler.reconcile();
+  }
+
   /// Global vacation pause. [until] is the resume timestamp, or null to resume
   /// now. Goes through the DB (cross-isolate source of truth) then reconciles,
   /// keeping the single write path intact.

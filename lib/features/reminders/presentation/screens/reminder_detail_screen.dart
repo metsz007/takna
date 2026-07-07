@@ -20,6 +20,41 @@ class ReminderDetailScreen extends ConsumerWidget {
     return DateFormat(d.year == now.year ? 'EEE, MMM d' : 'EEE, MMM d, y').format(d);
   }
 
+  Widget _pill(BuildContext context, String label,
+      {required bool filled, required VoidCallback onTap}) {
+    final t = context.tk;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(left: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+            color: filled ? t.accentSoft : t.surface,
+            border: filled ? null : Border.all(color: t.line),
+            borderRadius: BorderRadius.circular(20)),
+        child: Text(label,
+            style:
+                body(11.5, FontWeight.w700, filled ? t.accentInk : t.ink2)),
+      ),
+    );
+  }
+
+  /// Two native pickers (date then time), seeded on the occurrence, then move.
+  Future<void> _pickMove(
+      BuildContext context, WidgetRef ref, DateTime o) async {
+    final d = await showDatePicker(
+        context: context,
+        initialDate: o,
+        firstDate: DateTime.now(),
+        lastDate: o.add(const Duration(days: 365)));
+    if (d == null || !context.mounted) return;
+    final tod = await showTimePicker(
+        context: context, initialTime: TimeOfDay.fromDateTime(o));
+    if (tod == null || !context.mounted) return;
+    await ref.read(reminderRepositoryProvider).move(
+        reminderId, o, DateTime(d.year, d.month, d.day, tod.hour, tod.minute));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tk;
@@ -211,28 +246,47 @@ class ReminderDetailScreen extends ConsumerWidget {
                             ),
                           ),
                           if (r.rruleString != null)
-                            GestureDetector(
-                              onTap: () {
-                                final repo = ref.read(reminderRepositoryProvider);
-                                next5[i].skipped
-                                    ? repo.unskip(reminderId, next5[i].at)
-                                    : repo.skip(reminderId, next5[i].at);
-                              },
-                              child: Container(
-                                margin: const EdgeInsets.only(left: 12),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                    color: next5[i].skipped ? t.accentSoft : t.surface,
-                                    border: next5[i].skipped
-                                        ? null
-                                        : Border.all(color: t.line),
-                                    borderRadius: BorderRadius.circular(20)),
-                                child: Text(next5[i].skipped ? 'Undo' : 'Skip',
-                                    style: body(11.5, FontWeight.w700,
-                                        next5[i].skipped ? t.accentInk : t.ink2)),
-                              ),
-                            ),
+                            ...() {
+                              // A moved row: "Moved" chip + Undo (keyed on the
+                              // original time). Otherwise the existing Skip/Undo
+                              // plus a Move pill on a normal (unskipped) row.
+                              final moved = next5[i].movedFrom;
+                              if (moved != null) {
+                                return [
+                                  Container(
+                                    margin: const EdgeInsets.only(left: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                        color: t.accentSoft,
+                                        borderRadius: BorderRadius.circular(20)),
+                                    child: Text('Moved',
+                                        style: body(
+                                            11.5, FontWeight.w700, t.accentInk)),
+                                  ),
+                                  _pill(context, 'Undo', filled: true,
+                                      onTap: () => ref
+                                          .read(reminderRepositoryProvider)
+                                          .unmove(reminderId, moved)),
+                                ];
+                              }
+                              if (next5[i].skipped) {
+                                return [
+                                  _pill(context, 'Undo', filled: true,
+                                      onTap: () => ref
+                                          .read(reminderRepositoryProvider)
+                                          .unskip(reminderId, next5[i].at)),
+                                ];
+                              }
+                              return [
+                                _pill(context, 'Move', filled: false,
+                                    onTap: () => _pickMove(context, ref, next5[i].at)),
+                                _pill(context, 'Skip', filled: false,
+                                    onTap: () => ref
+                                        .read(reminderRepositoryProvider)
+                                        .skip(reminderId, next5[i].at)),
+                              ];
+                            }(),
                         ]),
                       ),
                   ]),

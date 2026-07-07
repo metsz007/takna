@@ -146,6 +146,17 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _movedDatesMeta = const VerificationMeta(
+    'movedDates',
+  );
+  @override
+  late final GeneratedColumn<String> movedDates = GeneratedColumn<String>(
+    'moved_dates',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _tagMeta = const VerificationMeta('tag');
   @override
   late final GeneratedColumn<String> tag = GeneratedColumn<String>(
@@ -237,6 +248,7 @@ class $RemindersTable extends Reminders
     isAlarm,
     snoozedUntil,
     skippedDates,
+    movedDates,
     tag,
     challenge,
     soundKey,
@@ -352,6 +364,12 @@ class $RemindersTable extends Reminders
         ),
       );
     }
+    if (data.containsKey('moved_dates')) {
+      context.handle(
+        _movedDatesMeta,
+        movedDates.isAcceptableOrUnknown(data['moved_dates']!, _movedDatesMeta),
+      );
+    }
     if (data.containsKey('tag')) {
       context.handle(
         _tagMeta,
@@ -458,6 +476,10 @@ class $RemindersTable extends Reminders
         DriftSqlType.string,
         data['${effectivePrefix}skipped_dates'],
       ),
+      movedDates: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}moved_dates'],
+      ),
       tag: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}tag'],
@@ -508,6 +530,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final bool isAlarm;
   final DateTime? snoozedUntil;
   final String? skippedDates;
+  final String? movedDates;
   final String? tag;
   final String? challenge;
   final String? soundKey;
@@ -528,6 +551,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     required this.isAlarm,
     this.snoozedUntil,
     this.skippedDates,
+    this.movedDates,
     this.tag,
     this.challenge,
     this.soundKey,
@@ -558,6 +582,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     }
     if (!nullToAbsent || skippedDates != null) {
       map['skipped_dates'] = Variable<String>(skippedDates);
+    }
+    if (!nullToAbsent || movedDates != null) {
+      map['moved_dates'] = Variable<String>(movedDates);
     }
     if (!nullToAbsent || tag != null) {
       map['tag'] = Variable<String>(tag);
@@ -599,6 +626,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       skippedDates: skippedDates == null && nullToAbsent
           ? const Value.absent()
           : Value(skippedDates),
+      movedDates: movedDates == null && nullToAbsent
+          ? const Value.absent()
+          : Value(movedDates),
       tag: tag == null && nullToAbsent ? const Value.absent() : Value(tag),
       challenge: challenge == null && nullToAbsent
           ? const Value.absent()
@@ -633,6 +663,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       isAlarm: serializer.fromJson<bool>(json['isAlarm']),
       snoozedUntil: serializer.fromJson<DateTime?>(json['snoozedUntil']),
       skippedDates: serializer.fromJson<String?>(json['skippedDates']),
+      movedDates: serializer.fromJson<String?>(json['movedDates']),
       tag: serializer.fromJson<String?>(json['tag']),
       challenge: serializer.fromJson<String?>(json['challenge']),
       soundKey: serializer.fromJson<String?>(json['soundKey']),
@@ -658,6 +689,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'isAlarm': serializer.toJson<bool>(isAlarm),
       'snoozedUntil': serializer.toJson<DateTime?>(snoozedUntil),
       'skippedDates': serializer.toJson<String?>(skippedDates),
+      'movedDates': serializer.toJson<String?>(movedDates),
       'tag': serializer.toJson<String?>(tag),
       'challenge': serializer.toJson<String?>(challenge),
       'soundKey': serializer.toJson<String?>(soundKey),
@@ -681,6 +713,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     bool? isAlarm,
     Value<DateTime?> snoozedUntil = const Value.absent(),
     Value<String?> skippedDates = const Value.absent(),
+    Value<String?> movedDates = const Value.absent(),
     Value<String?> tag = const Value.absent(),
     Value<String?> challenge = const Value.absent(),
     Value<String?> soundKey = const Value.absent(),
@@ -701,6 +734,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     isAlarm: isAlarm ?? this.isAlarm,
     snoozedUntil: snoozedUntil.present ? snoozedUntil.value : this.snoozedUntil,
     skippedDates: skippedDates.present ? skippedDates.value : this.skippedDates,
+    movedDates: movedDates.present ? movedDates.value : this.movedDates,
     tag: tag.present ? tag.value : this.tag,
     challenge: challenge.present ? challenge.value : this.challenge,
     soundKey: soundKey.present ? soundKey.value : this.soundKey,
@@ -737,6 +771,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       skippedDates: data.skippedDates.present
           ? data.skippedDates.value
           : this.skippedDates,
+      movedDates: data.movedDates.present
+          ? data.movedDates.value
+          : this.movedDates,
       tag: data.tag.present ? data.tag.value : this.tag,
       challenge: data.challenge.present ? data.challenge.value : this.challenge,
       soundKey: data.soundKey.present ? data.soundKey.value : this.soundKey,
@@ -766,6 +803,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('isAlarm: $isAlarm, ')
           ..write('snoozedUntil: $snoozedUntil, ')
           ..write('skippedDates: $skippedDates, ')
+          ..write('movedDates: $movedDates, ')
           ..write('tag: $tag, ')
           ..write('challenge: $challenge, ')
           ..write('soundKey: $soundKey, ')
@@ -791,6 +829,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     isAlarm,
     snoozedUntil,
     skippedDates,
+    movedDates,
     tag,
     challenge,
     soundKey,
@@ -815,6 +854,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.isAlarm == this.isAlarm &&
           other.snoozedUntil == this.snoozedUntil &&
           other.skippedDates == this.skippedDates &&
+          other.movedDates == this.movedDates &&
           other.tag == this.tag &&
           other.challenge == this.challenge &&
           other.soundKey == this.soundKey &&
@@ -837,6 +877,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<bool> isAlarm;
   final Value<DateTime?> snoozedUntil;
   final Value<String?> skippedDates;
+  final Value<String?> movedDates;
   final Value<String?> tag;
   final Value<String?> challenge;
   final Value<String?> soundKey;
@@ -858,6 +899,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.isAlarm = const Value.absent(),
     this.snoozedUntil = const Value.absent(),
     this.skippedDates = const Value.absent(),
+    this.movedDates = const Value.absent(),
     this.tag = const Value.absent(),
     this.challenge = const Value.absent(),
     this.soundKey = const Value.absent(),
@@ -880,6 +922,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.isAlarm = const Value.absent(),
     this.snoozedUntil = const Value.absent(),
     this.skippedDates = const Value.absent(),
+    this.movedDates = const Value.absent(),
     this.tag = const Value.absent(),
     this.challenge = const Value.absent(),
     this.soundKey = const Value.absent(),
@@ -907,6 +950,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<bool>? isAlarm,
     Expression<DateTime>? snoozedUntil,
     Expression<String>? skippedDates,
+    Expression<String>? movedDates,
     Expression<String>? tag,
     Expression<String>? challenge,
     Expression<String>? soundKey,
@@ -929,6 +973,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (isAlarm != null) 'is_alarm': isAlarm,
       if (snoozedUntil != null) 'snoozed_until': snoozedUntil,
       if (skippedDates != null) 'skipped_dates': skippedDates,
+      if (movedDates != null) 'moved_dates': movedDates,
       if (tag != null) 'tag': tag,
       if (challenge != null) 'challenge': challenge,
       if (soundKey != null) 'sound_key': soundKey,
@@ -953,6 +998,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<bool>? isAlarm,
     Value<DateTime?>? snoozedUntil,
     Value<String?>? skippedDates,
+    Value<String?>? movedDates,
     Value<String?>? tag,
     Value<String?>? challenge,
     Value<String?>? soundKey,
@@ -975,6 +1021,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       isAlarm: isAlarm ?? this.isAlarm,
       snoozedUntil: snoozedUntil ?? this.snoozedUntil,
       skippedDates: skippedDates ?? this.skippedDates,
+      movedDates: movedDates ?? this.movedDates,
       tag: tag ?? this.tag,
       challenge: challenge ?? this.challenge,
       soundKey: soundKey ?? this.soundKey,
@@ -1025,6 +1072,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (skippedDates.present) {
       map['skipped_dates'] = Variable<String>(skippedDates.value);
     }
+    if (movedDates.present) {
+      map['moved_dates'] = Variable<String>(movedDates.value);
+    }
     if (tag.present) {
       map['tag'] = Variable<String>(tag.value);
     }
@@ -1067,6 +1117,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('isAlarm: $isAlarm, ')
           ..write('snoozedUntil: $snoozedUntil, ')
           ..write('skippedDates: $skippedDates, ')
+          ..write('movedDates: $movedDates, ')
           ..write('tag: $tag, ')
           ..write('challenge: $challenge, ')
           ..write('soundKey: $soundKey, ')
@@ -1661,6 +1712,7 @@ typedef $$RemindersTableCreateCompanionBuilder =
       Value<bool> isAlarm,
       Value<DateTime?> snoozedUntil,
       Value<String?> skippedDates,
+      Value<String?> movedDates,
       Value<String?> tag,
       Value<String?> challenge,
       Value<String?> soundKey,
@@ -1684,6 +1736,7 @@ typedef $$RemindersTableUpdateCompanionBuilder =
       Value<bool> isAlarm,
       Value<DateTime?> snoozedUntil,
       Value<String?> skippedDates,
+      Value<String?> movedDates,
       Value<String?> tag,
       Value<String?> challenge,
       Value<String?> soundKey,
@@ -1760,6 +1813,11 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<String> get skippedDates => $composableBuilder(
     column: $table.skippedDates,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get movedDates => $composableBuilder(
+    column: $table.movedDates,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1868,6 +1926,11 @@ class $$RemindersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get movedDates => $composableBuilder(
+    column: $table.movedDates,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get tag => $composableBuilder(
     column: $table.tag,
     builder: (column) => ColumnOrderings(column),
@@ -1961,6 +2024,11 @@ class $$RemindersTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get movedDates => $composableBuilder(
+    column: $table.movedDates,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get tag =>
       $composableBuilder(column: $table.tag, builder: (column) => column);
 
@@ -2027,6 +2095,7 @@ class $$RemindersTableTableManager
                 Value<bool> isAlarm = const Value.absent(),
                 Value<DateTime?> snoozedUntil = const Value.absent(),
                 Value<String?> skippedDates = const Value.absent(),
+                Value<String?> movedDates = const Value.absent(),
                 Value<String?> tag = const Value.absent(),
                 Value<String?> challenge = const Value.absent(),
                 Value<String?> soundKey = const Value.absent(),
@@ -2048,6 +2117,7 @@ class $$RemindersTableTableManager
                 isAlarm: isAlarm,
                 snoozedUntil: snoozedUntil,
                 skippedDates: skippedDates,
+                movedDates: movedDates,
                 tag: tag,
                 challenge: challenge,
                 soundKey: soundKey,
@@ -2071,6 +2141,7 @@ class $$RemindersTableTableManager
                 Value<bool> isAlarm = const Value.absent(),
                 Value<DateTime?> snoozedUntil = const Value.absent(),
                 Value<String?> skippedDates = const Value.absent(),
+                Value<String?> movedDates = const Value.absent(),
                 Value<String?> tag = const Value.absent(),
                 Value<String?> challenge = const Value.absent(),
                 Value<String?> soundKey = const Value.absent(),
@@ -2092,6 +2163,7 @@ class $$RemindersTableTableManager
                 isAlarm: isAlarm,
                 snoozedUntil: snoozedUntil,
                 skippedDates: skippedDates,
+                movedDates: movedDates,
                 tag: tag,
                 challenge: challenge,
                 soundKey: soundKey,
