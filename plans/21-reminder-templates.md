@@ -1,5 +1,5 @@
 ---
-status: planned
+status: in-progress
 verified-by:
   - test/reminder_templates_test.dart
 ---
