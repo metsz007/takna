@@ -21,7 +21,7 @@ Takna is a local-only Flutter scheduling/reminder app (Bisaya: *time*) whose cor
 - **Recurrence is standard iCalendar RRULE** via the `rrule` package — never invent a custom format.
 - **Rolling-window scheduling:** iOS caps pending notifications at 64; `reconcile()` schedules the next 60 occurrences (max 10 per reminder) and re-arms on app open and any reminder change.
 - **Reboot survival is mandatory on Android:** handled by `flutter_local_notifications`' `ScheduledNotificationBootReceiver` (manifest `BOOT_COMPLETED`), which re-posts the scheduled queue. `android_alarm_manager_plus` (named in the architecture doc) was deliberately not added.
-- Stack: Flutter, `flutter_local_notifications` (`zonedSchedule` + `exactAllowWhileIdle`), drift, riverpod, `timezone`, `rrule`, `permission_handler`, `go_router`, `shared_preferences` (prefs/defaults), `uuid`, `intl`, `google_fonts`.
+- Stack: Flutter, `flutter_local_notifications` (`zonedSchedule` + `exactAllowWhileIdle`), drift, riverpod, `timezone`, `rrule`, `permission_handler`, `go_router`, `shared_preferences` (prefs/defaults), `uuid`, `intl`, `google_fonts`, `flutter_timezone` (real zone id), `share_plus` + `file_selector` (backup/restore), `home_widget` (Android widget), `flutter_tts` (speak on ring), `package_info_plus` (version in settings).
 - Reliability wins every tradeoff — battery-optimization/exact-alarm prompts are a first-class user flow, and the UI must never claim reliability it hasn't verified (see `reliabilityProvider` + `ReliabilityBanner`).
 
 ## Out of scope for v1

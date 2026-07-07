@@ -48,6 +48,11 @@ This document is the technical blueprint for the v1 build. It is derived from th
 | Permissions | `permission_handler` | Notifications, exact alarm, battery optimization |
 | Routing | `go_router` | Flat routes; bottom sheet stays modal |
 | Launcher icon | `flutter_launcher_icons` | Generates platform sizes from one master |
+| Device time zone | `flutter_timezone` | Real IANA zone id (plan 02) |
+| Backup/restore | `share_plus`, `file_selector` | JSON export via share sheet, import via file picker (plan 03) |
+| Home-screen widget | `home_widget` | Android-only in v1; iOS deferred (plan 10) |
+| Speak title on ring | `flutter_tts` | Pref-gated, on-device TTS (plan 20) |
+| App version display | `package_info_plus` | Version shown in Settings |
 
 ---
 
