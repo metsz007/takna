@@ -9,6 +9,7 @@ Reminder _r({int nag = 0, int offset = 0}) {
     title: 't',
     startDateTime: t,
     timeZone: 'UTC',
+    isTemplate: false,
     offsetMinutes: offset,
     snoozeMinutes: 5,
     nagMinutes: nag,

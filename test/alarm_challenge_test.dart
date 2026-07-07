@@ -36,6 +36,7 @@ class _FakeRepo extends ReminderRepository {
       title: 'Take pills',
       startDateTime: now,
       timeZone: 'UTC',
+      isTemplate: false,
       offsetMinutes: 0,
       snoozeMinutes: 5,
       nagMinutes: 0,

@@ -13,6 +13,7 @@ Reminder _reminder({required bool isAlarm}) {
     title: 'Take pills',
     startDateTime: DateTime.now().add(const Duration(hours: 2)),
     timeZone: 'UTC',
+    isTemplate: false,
     offsetMinutes: 0,
     snoozeMinutes: 5,
     nagMinutes: 0,

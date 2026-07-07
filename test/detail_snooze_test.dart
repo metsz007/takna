@@ -34,6 +34,7 @@ Reminder _seed({DateTime? snoozedUntil, required DateTime start}) {
     title: 'Take pills',
     startDateTime: start,
     timeZone: 'UTC',
+    isTemplate: false,
     offsetMinutes: 0,
     snoozeMinutes: 5,
     nagMinutes: 0,

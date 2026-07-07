@@ -38,6 +38,7 @@ Reminder _r({
       notes: null,
       startDateTime: start,
       timeZone: 'UTC',
+      isTemplate: false,
       rruleString: null,
       offsetMinutes: 0,
       snoozeMinutes: 10,

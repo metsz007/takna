@@ -223,6 +223,21 @@ class $RemindersTable extends Reminders
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _isTemplateMeta = const VerificationMeta(
+    'isTemplate',
+  );
+  @override
+  late final GeneratedColumn<bool> isTemplate = GeneratedColumn<bool>(
+    'is_template',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_template" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -266,6 +281,7 @@ class $RemindersTable extends Reminders
     nagMinutes,
     headsUpMinutes,
     dismissedUntil,
+    isTemplate,
     createdAt,
     updatedAt,
   ];
@@ -424,6 +440,12 @@ class $RemindersTable extends Reminders
         ),
       );
     }
+    if (data.containsKey('is_template')) {
+      context.handle(
+        _isTemplateMeta,
+        isTemplate.isAcceptableOrUnknown(data['is_template']!, _isTemplateMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -525,6 +547,10 @@ class $RemindersTable extends Reminders
         DriftSqlType.dateTime,
         data['${effectivePrefix}dismissed_until'],
       ),
+      isTemplate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_template'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -562,6 +588,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final int nagMinutes;
   final int? headsUpMinutes;
   final DateTime? dismissedUntil;
+  final bool isTemplate;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Reminder({
@@ -584,6 +611,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     required this.nagMinutes,
     this.headsUpMinutes,
     this.dismissedUntil,
+    required this.isTemplate,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -629,6 +657,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     if (!nullToAbsent || dismissedUntil != null) {
       map['dismissed_until'] = Variable<DateTime>(dismissedUntil);
     }
+    map['is_template'] = Variable<bool>(isTemplate);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -673,6 +702,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       dismissedUntil: dismissedUntil == null && nullToAbsent
           ? const Value.absent()
           : Value(dismissedUntil),
+      isTemplate: Value(isTemplate),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -703,6 +733,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       nagMinutes: serializer.fromJson<int>(json['nagMinutes']),
       headsUpMinutes: serializer.fromJson<int?>(json['headsUpMinutes']),
       dismissedUntil: serializer.fromJson<DateTime?>(json['dismissedUntil']),
+      isTemplate: serializer.fromJson<bool>(json['isTemplate']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -730,6 +761,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'nagMinutes': serializer.toJson<int>(nagMinutes),
       'headsUpMinutes': serializer.toJson<int?>(headsUpMinutes),
       'dismissedUntil': serializer.toJson<DateTime?>(dismissedUntil),
+      'isTemplate': serializer.toJson<bool>(isTemplate),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -755,6 +787,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     int? nagMinutes,
     Value<int?> headsUpMinutes = const Value.absent(),
     Value<DateTime?> dismissedUntil = const Value.absent(),
+    bool? isTemplate,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Reminder(
@@ -781,6 +814,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     dismissedUntil: dismissedUntil.present
         ? dismissedUntil.value
         : this.dismissedUntil,
+    isTemplate: isTemplate ?? this.isTemplate,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -825,6 +859,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       dismissedUntil: data.dismissedUntil.present
           ? data.dismissedUntil.value
           : this.dismissedUntil,
+      isTemplate: data.isTemplate.present
+          ? data.isTemplate.value
+          : this.isTemplate,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -852,6 +889,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('nagMinutes: $nagMinutes, ')
           ..write('headsUpMinutes: $headsUpMinutes, ')
           ..write('dismissedUntil: $dismissedUntil, ')
+          ..write('isTemplate: $isTemplate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -879,6 +917,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     nagMinutes,
     headsUpMinutes,
     dismissedUntil,
+    isTemplate,
     createdAt,
     updatedAt,
   ]);
@@ -905,6 +944,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.nagMinutes == this.nagMinutes &&
           other.headsUpMinutes == this.headsUpMinutes &&
           other.dismissedUntil == this.dismissedUntil &&
+          other.isTemplate == this.isTemplate &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -929,6 +969,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<int> nagMinutes;
   final Value<int?> headsUpMinutes;
   final Value<DateTime?> dismissedUntil;
+  final Value<bool> isTemplate;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -952,6 +993,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.nagMinutes = const Value.absent(),
     this.headsUpMinutes = const Value.absent(),
     this.dismissedUntil = const Value.absent(),
+    this.isTemplate = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -976,6 +1018,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.nagMinutes = const Value.absent(),
     this.headsUpMinutes = const Value.absent(),
     this.dismissedUntil = const Value.absent(),
+    this.isTemplate = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -1005,6 +1048,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<int>? nagMinutes,
     Expression<int>? headsUpMinutes,
     Expression<DateTime>? dismissedUntil,
+    Expression<bool>? isTemplate,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -1029,6 +1073,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (nagMinutes != null) 'nag_minutes': nagMinutes,
       if (headsUpMinutes != null) 'heads_up_minutes': headsUpMinutes,
       if (dismissedUntil != null) 'dismissed_until': dismissedUntil,
+      if (isTemplate != null) 'is_template': isTemplate,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1055,6 +1100,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<int>? nagMinutes,
     Value<int?>? headsUpMinutes,
     Value<DateTime?>? dismissedUntil,
+    Value<bool>? isTemplate,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -1079,6 +1125,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       nagMinutes: nagMinutes ?? this.nagMinutes,
       headsUpMinutes: headsUpMinutes ?? this.headsUpMinutes,
       dismissedUntil: dismissedUntil ?? this.dismissedUntil,
+      isTemplate: isTemplate ?? this.isTemplate,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1145,6 +1192,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (dismissedUntil.present) {
       map['dismissed_until'] = Variable<DateTime>(dismissedUntil.value);
     }
+    if (isTemplate.present) {
+      map['is_template'] = Variable<bool>(isTemplate.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1179,6 +1229,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('nagMinutes: $nagMinutes, ')
           ..write('headsUpMinutes: $headsUpMinutes, ')
           ..write('dismissedUntil: $dismissedUntil, ')
+          ..write('isTemplate: $isTemplate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -1775,6 +1826,7 @@ typedef $$RemindersTableCreateCompanionBuilder =
       Value<int> nagMinutes,
       Value<int?> headsUpMinutes,
       Value<DateTime?> dismissedUntil,
+      Value<bool> isTemplate,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -1800,6 +1852,7 @@ typedef $$RemindersTableUpdateCompanionBuilder =
       Value<int> nagMinutes,
       Value<int?> headsUpMinutes,
       Value<DateTime?> dismissedUntil,
+      Value<bool> isTemplate,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -1906,6 +1959,11 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<DateTime> get dismissedUntil => $composableBuilder(
     column: $table.dismissedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isTemplate => $composableBuilder(
+    column: $table.isTemplate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2024,6 +2082,11 @@ class $$RemindersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isTemplate => $composableBuilder(
+    column: $table.isTemplate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2121,6 +2184,11 @@ class $$RemindersTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get isTemplate => $composableBuilder(
+    column: $table.isTemplate,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -2175,6 +2243,7 @@ class $$RemindersTableTableManager
                 Value<int> nagMinutes = const Value.absent(),
                 Value<int?> headsUpMinutes = const Value.absent(),
                 Value<DateTime?> dismissedUntil = const Value.absent(),
+                Value<bool> isTemplate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2198,6 +2267,7 @@ class $$RemindersTableTableManager
                 nagMinutes: nagMinutes,
                 headsUpMinutes: headsUpMinutes,
                 dismissedUntil: dismissedUntil,
+                isTemplate: isTemplate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -2223,6 +2293,7 @@ class $$RemindersTableTableManager
                 Value<int> nagMinutes = const Value.absent(),
                 Value<int?> headsUpMinutes = const Value.absent(),
                 Value<DateTime?> dismissedUntil = const Value.absent(),
+                Value<bool> isTemplate = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -2246,6 +2317,7 @@ class $$RemindersTableTableManager
                 nagMinutes: nagMinutes,
                 headsUpMinutes: headsUpMinutes,
                 dismissedUntil: dismissedUntil,
+                isTemplate: isTemplate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

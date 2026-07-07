@@ -256,6 +256,8 @@ class _SettingsState extends ConsumerState<SettingsScreen> with WidgetsBindingOb
                     child: TkCard(
                       padding: EdgeInsets.zero,
                       child: Column(children: [
+                        _dataRow(Icons.dashboard_customize_outlined, 'Templates',
+                            () => context.push('/templates'), divider: true),
                         _dataRow(Icons.ios_share_outlined, 'Export backup', _export,
                             divider: true),
                         _dataRow(Icons.file_download_outlined, 'Import backup', _import),

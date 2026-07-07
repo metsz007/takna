@@ -15,11 +15,15 @@ import '../providers.dart';
 import '../widgets/recurrence_sheet.dart';
 
 class AddEditReminderScreen extends ConsumerStatefulWidget {
-  const AddEditReminderScreen({super.key, this.reminderId, this.copyFromId});
+  const AddEditReminderScreen(
+      {super.key, this.reminderId, this.copyFromId, this.initialTemplate = false});
   final String? reminderId;
   // Seed the form from an existing reminder while staying in create mode (new
   // uuid, fresh timestamps, un-snoozed). Only used when reminderId is null.
   final String? copyFromId;
+  // Pre-arm the "Save as template" toggle for /add?template=1. Only meaningful
+  // in create mode with no copy source — _fillFrom overrides it in edit mode.
+  final bool initialTemplate;
 
   @override
   ConsumerState<AddEditReminderScreen> createState() => _AddEditState();
@@ -46,6 +50,8 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
   int _nag = 0;
   // 0 = off; N = a gentle heads-up notification N minutes before the fire.
   int _headsUp = 0;
+  // true = save as a reusable template (hidden from home, never fires).
+  bool _isTemplate = false;
   bool _loaded = false;
   // Preserved across an edit so saving doesn't re-enable a paused reminder or
   // reset its creation date. Defaults hold for create mode.
@@ -99,6 +105,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       final r = await ref.read(reminderRepositoryProvider).getById(sourceId);
       if (r != null) _fillFrom(r, asCopy: !isEdit);
     } else {
+      _isTemplate = widget.initialTemplate;
       final prefs = await SharedPreferences.getInstance();
       _offset = prefs.getInt('defaultOffset') ?? 0;
       _snooze = prefs.getInt('defaultSnooze') ?? 5;
@@ -131,6 +138,9 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
     _nag = r.nagMinutes;
     _headsUp = r.headsUpMinutes ?? 0;
     if (!asCopy) {
+      // Identity field: an edit of a template stays a template; a copy leaves
+      // _isTemplate at its create-mode default (false) → a real new reminder.
+      _isTemplate = r.isTemplate;
       _isEnabled = r.isEnabled;
       _createdAt = r.createdAt;
       _loadedDate = r.startDateTime;
@@ -182,6 +192,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       challenge: _challenge,
       soundKey: _soundKey,
       nagMinutes: _nag,
+      isTemplate: _isTemplate,
       headsUpMinutes: _headsUp == 0 ? null : _headsUp,
       // ponytail: free text, no length cap and no autocomplete against existing
       // tags — trim-to-null is the whole input. Add suggestions only if typos
@@ -641,6 +652,28 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                           contentPadding: EdgeInsets.zero,
                         ),
                       ),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 11),
+                // save-as-template: a reusable shape that never fires and stays
+                // off the home list; instantiated later from the Templates screen.
+                TkCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Icon(Icons.dashboard_customize_outlined, size: 20, color: t.ic1),
+                      const SizedBox(width: 13),
+                      Text('Save as template', style: body(14, FontWeight.w600, t.ink)),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text('A reusable shape that never rings and stays off your home list.',
+                        style: body(12, FontWeight.w400, t.ink3)),
+                    const SizedBox(height: 12),
+                    TkSegmented<bool>(
+                      options: const [false, true],
+                      value: _isTemplate,
+                      labelOf: (v) => v ? 'Template' : 'Reminder',
+                      onChanged: (v) => setState(() => _isTemplate = v),
                     ),
                   ]),
                 ),

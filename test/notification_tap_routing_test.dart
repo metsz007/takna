@@ -11,6 +11,7 @@ Reminder _r({required String id, required bool isAlarm}) {
     notes: null,
     startDateTime: now,
     timeZone: 'UTC',
+    isTemplate: false,
     rruleString: null,
     offsetMinutes: 0,
     snoozeMinutes: 10,

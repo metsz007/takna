@@ -43,6 +43,7 @@ void main() {
       title: 'Test',
       startDateTime: now.subtract(const Duration(minutes: 2)),
       timeZone: 'UTC',
+      isTemplate: false,
       offsetMinutes: 0,
       snoozeMinutes: 5,
       nagMinutes: 5,

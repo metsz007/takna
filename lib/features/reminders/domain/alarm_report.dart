@@ -54,7 +54,8 @@ AlarmReport buildAlarmReport(
   }
 
   final missed = <MissedAlarm>[];
-  for (final r in reminders.where((r) => r.isAlarm && r.isEnabled)) {
+  // Templates never fire — a non-firing shape must not be graded as "missed".
+  for (final r in reminders.where((r) => r.isAlarm && r.isEnabled && !r.isTemplate)) {
     for (final at
         in missedOccurrences(r, byReminder[r.id] ?? const [], from, now)) {
       missed.add(MissedAlarm(r.id, r.title, at));

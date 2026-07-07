@@ -24,9 +24,11 @@ List<Reminder> decodeBackup(String source) {
   final rows = map['reminders'];
   if (rows is! List) throw const FormatException('Not a Takna backup');
   return [
-    // Backups from before schema 10 lack nagMinutes (non-nullable, default
-    // off) — inject the default so old exports still restore.
+    // Backups from before schema 10/13 lack nagMinutes / isTemplate
+    // (non-nullable, default off) — inject the defaults so old exports still
+    // restore.
     for (final r in rows)
-      Reminder.fromJson({'nagMinutes': 0, ...r as Map<String, dynamic>}),
+      Reminder.fromJson(
+          {'nagMinutes': 0, 'isTemplate': false, ...r as Map<String, dynamic>}),
   ];
 }

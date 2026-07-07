@@ -29,6 +29,7 @@ Reminder _r(String id, DateTime start) => Reminder(
       notes: null,
       startDateTime: start,
       timeZone: 'UTC',
+      isTemplate: false,
       rruleString: null,
       offsetMinutes: 0,
       snoozeMinutes: 10,

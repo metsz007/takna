@@ -43,6 +43,7 @@ void main() {
       notes: 'some notes',
       startDateTime: DateTime(2030, 6, 15, 9, 30),
       timeZone: 'UTC',
+      isTemplate: false,
       rruleString: 'FREQ=MONTHLY',
       offsetMinutes: 15,
       snoozeMinutes: 30,

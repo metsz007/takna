@@ -9,6 +9,7 @@ Reminder _r({required String id, String? tag}) => Reminder(
       notes: null,
       startDateTime: DateTime(2026, 7, 1, 9),
       timeZone: 'UTC',
+      isTemplate: false,
       rruleString: null,
       offsetMinutes: 0,
       snoozeMinutes: 5,

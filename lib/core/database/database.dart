@@ -43,6 +43,10 @@ class Reminders extends Table {
   // Record of the user's Dismiss tap (like snoozedUntil): occurrences anchored
   // at or before this emit no fires. Self-expiring — never needs clearing.
   DateTimeColumn get dismissedUntil => dateTime().nullable()();
+  // true = a reusable shape, not a live reminder: hidden from home and never
+  // scheduled (getEnabled() excludes it). Instantiated by copying via
+  // /add?copy=. Non-nullable to match the other flag columns.
+  BoolColumn get isTemplate => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -88,7 +92,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +111,7 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 11) await m.addColumn(reminders, reminders.movedDates);
           if (from < 12) await m.addColumn(reminders, reminders.headsUpMinutes);
+          if (from < 13) await m.addColumn(reminders, reminders.isTemplate);
         },
       );
 
@@ -115,7 +120,7 @@ class AppDatabase extends _$AppDatabase {
       .watch();
 
   Future<List<Reminder>> getEnabled() =>
-      (select(reminders)..where((t) => t.isEnabled)).get();
+      (select(reminders)..where((t) => t.isEnabled & t.isTemplate.not())).get();
 
   Future<Reminder?> getById(String id) =>
       (select(reminders)..where((t) => t.id.equals(id))).getSingleOrNull();

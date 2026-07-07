@@ -41,6 +41,7 @@ Reminder quickTimerReminder(int minutes,
     isEnabled: true,
     isAlarm: true,
     nagMinutes: 0,
+    isTemplate: false,
     createdAt: n,
     updatedAt: n,
   );
@@ -160,14 +161,16 @@ class _Header extends StatelessWidget {
 }
 
 class _HomeList extends ConsumerWidget {
-  const _HomeList(this.reminders);
-  final List<Reminder> reminders;
+  const _HomeList(this.allReminders);
+  final List<Reminder> allReminders;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tk;
     final now = DateTime.now();
     final reliable = ref.watch(reliabilityProvider).value?.reliable ?? true;
+    // Templates are a hidden pool of copy-sources — never hero/section/tag/row.
+    final reminders = [for (final r in allReminders) if (!r.isTemplate) r];
     final tags = distinctTags(reminders);
     final raw = ref.watch(tagFilterProvider);
     final sel = tags.contains(raw) ? raw : null; // clamp stale selection → All

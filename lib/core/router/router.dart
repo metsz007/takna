@@ -7,6 +7,7 @@ import '../../features/reminders/presentation/screens/alarm_screen.dart';
 import '../../features/reminders/presentation/screens/history_screen.dart';
 import '../../features/reminders/presentation/screens/home_screen.dart';
 import '../../features/reminders/presentation/screens/reminder_detail_screen.dart';
+import '../../features/reminders/presentation/screens/templates_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 
 /// Transitions over the shared wave background (transparent scaffolds).
@@ -90,7 +91,9 @@ GoRouter buildRouter({required bool onboarded}) => GoRouter(
             path: '/add',
             pageBuilder: (_, s) => _fadePage(
                 s,
-                AddEditReminderScreen(copyFromId: s.uri.queryParameters['copy']),
+                AddEditReminderScreen(
+                    copyFromId: s.uri.queryParameters['copy'],
+                    initialTemplate: s.uri.queryParameters['template'] == '1'),
                 slide: true)),
         GoRoute(
             path: '/edit/:id',
@@ -106,6 +109,10 @@ GoRouter buildRouter({required bool onboarded}) => GoRouter(
             path: '/history',
             pageBuilder: (_, s) =>
                 _fadePage(s, const HistoryScreen(), slide: true)),
+        GoRoute(
+            path: '/templates',
+            pageBuilder: (_, s) =>
+                _fadePage(s, const TemplatesScreen(), slide: true)),
         GoRoute(
             path: '/alarm',
             pageBuilder: (_, s) =>
