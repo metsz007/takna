@@ -28,15 +28,15 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
   final _tts = FlutterTts();
   Timer? _speak;
   late Timer _tick;
-  // null = off / not yet loaded; 'math' = gate Dismiss behind a math problem.
-  // Looked up async, so there's a microtask window where it's null (see plan).
+  // null = off / not yet loaded; 'math'/'typed' = gate Dismiss behind a
+  // challenge. Looked up async, so there's a microtask window where it's null.
   String? _challenge;
   // The reminder's notes, resolved from the same getById as soundKey/challenge.
   // null = none or not-yet/unresolved → nothing renders (title-only screen).
   String? _notes;
   // Non-null once Dismiss is tapped on a challenge reminder: the problem the
   // user must solve. Snooze is never gated by this.
-  MathChallenge? _pending;
+  Challenge? _pending;
   final _answer = TextEditingController();
   // Quick-snooze chip durations, loaded from prefs in initState. The fallback
   // is the initial value so chips render correctly for the microtask window
@@ -127,16 +127,23 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
   }
 
   void _checkAnswer() {
-    if (int.tryParse(_answer.text.trim()) == _pending!.answer) {
+    final input = _answer.text.trim();
+    final ok = _pending!.numeric
+        ? int.tryParse(input) == int.tryParse(_pending!.expected)
+        : input.toLowerCase() == _pending!.expected.toLowerCase();
+    if (ok) {
       _dismiss();
       return;
     }
-    // Wrong: keep ringing, clear the field, and regenerate with a fresh seed so
-    // the same value can't be resubmitted.
-    setState(() =>
-        _pending = generateMathChallenge(DateTime.now().microsecondsSinceEpoch));
+    // Wrong: keep ringing, clear, regenerate (fresh seed) so the same value —
+    // and, for typed, possibly a fresh phrase — can't be blindly resubmitted.
+    setState(() => _pending = generateChallenge(
+        _challenge!, DateTime.now().microsecondsSinceEpoch));
     _answer.clear();
   }
+  // ponytail: `_challenge!` is non-null here — `_pending` is only ever set in
+  // the Dismiss gate, which requires `_challenge` == 'math'/'typed'.
+  // Case-insensitive typed compare so a groggy caps-lock still passes.
 
   Future<void> _snooze(int minutes) async {
     final p = parsePayload(widget.payload);
@@ -236,8 +243,9 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
               ],
             ]),
             const SizedBox(height: 12),
-            // Dismiss challenge (math): shown only after Dismiss is tapped on a
-            // challenge reminder. Sits above the Dismiss button; the whole
+            // Dismiss challenge (math or typed phrase): shown only after
+            // Dismiss is tapped on a challenge reminder. Sits above the
+            // Dismiss button; the whole
             // Snooze row above stays active and ungated the entire time.
             if (_pending != null) ...[
               Container(
@@ -247,18 +255,23 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(children: [
-                  Text('${_pending!.prompt} = ?',
+                  Text(_pending!.prompt,
                       key: const Key('challengePrompt'),
+                      textAlign: TextAlign.center,
                       style: body(20, FontWeight.w700, heroInk)),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _answer,
-                    keyboardType: TextInputType.number,
+                    keyboardType: _pending!.numeric
+                        ? TextInputType.number
+                        : TextInputType.text,
+                    autocorrect: _pending!.numeric ? true : false,
+                    enableSuggestions: _pending!.numeric ? true : false,
                     autofocus: true,
                     textAlign: TextAlign.center,
                     style: body(18, FontWeight.w700, heroInk),
                     decoration: InputDecoration(
-                      hintText: 'Answer',
+                      hintText: _pending!.numeric ? 'Answer' : 'Type the phrase',
                       hintStyle: body(15, FontWeight.w500, heroSub),
                       filled: true,
                       fillColor: const Color(0x1AF2EBDA),
@@ -306,15 +319,16 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
               Expanded(
                 child: GestureDetector(
                   onTap: () {
-                    // No challenge → dismiss immediately (today's behavior).
-                    // Otherwise reveal the math problem; the actual dismissal
-                    // only runs on a correct answer (_checkAnswer → _dismiss).
-                    if (_challenge != 'math') {
+                    // No/unknown challenge → dismiss immediately (fail open,
+                    // never trap). Otherwise reveal the challenge; the actual
+                    // dismissal only runs on a correct answer (_checkAnswer →
+                    // _dismiss).
+                    if (_challenge != 'math' && _challenge != 'typed') {
                       _dismiss();
                       return;
                     }
-                    setState(() => _pending = generateMathChallenge(
-                        DateTime.now().microsecondsSinceEpoch));
+                    setState(() => _pending = generateChallenge(
+                        _challenge!, DateTime.now().microsecondsSinceEpoch));
                   },
                   child: Container(
                     padding: const EdgeInsets.all(18),

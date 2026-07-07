@@ -183,4 +183,64 @@ void main() {
     expect(find.byKey(const Key('challengePrompt')), findsNothing);
     expect(find.byType(AlarmScreen), findsNothing);
   });
+
+  testWidgets('typed: retyping the shown phrase dismisses', (tester) async {
+    final f = await _pump(tester, challenge: 'typed');
+
+    await tester.tap(find.text('Dismiss'));
+    await tester.pump();
+
+    final phrase = tester
+        .widget<Text>(find.byKey(const Key('challengePrompt')))
+        .data!;
+    await tester.enterText(find.byType(TextField), phrase);
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+
+    expect(f.repo.dismissed, ['rid']);
+    expect(find.byType(AlarmScreen), findsNothing);
+  });
+
+  testWidgets('typed: compare is case-insensitive', (tester) async {
+    final f = await _pump(tester, challenge: 'typed');
+
+    await tester.tap(find.text('Dismiss'));
+    await tester.pump();
+
+    final phrase = tester
+        .widget<Text>(find.byKey(const Key('challengePrompt')))
+        .data!;
+    await tester.enterText(find.byType(TextField), phrase.toUpperCase());
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+
+    expect(f.repo.dismissed, ['rid']);
+    expect(find.byType(AlarmScreen), findsNothing);
+  });
+
+  testWidgets('typed: wrong phrase does not dismiss', (tester) async {
+    final f = await _pump(tester, challenge: 'typed');
+
+    await tester.tap(find.text('Dismiss'));
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField), 'definitely wrong');
+    await tester.tap(find.text('Check'));
+    await tester.pump();
+
+    expect(f.repo.dismissed, isEmpty);
+    expect(find.byType(AlarmScreen), findsOneWidget);
+    expect(find.byKey(const Key('challengePrompt')), findsOneWidget);
+  });
+
+  testWidgets('SAFETY: snooze preset works with typed challenge unsolved',
+      (tester) async {
+    final f = await _pump(tester, challenge: 'typed');
+
+    await tester.tap(find.text('10 min'));
+    await tester.pumpAndSettle();
+
+    expect(f.repo.calls, [(id: 'rid', minutes: 10)]);
+    expect(f.repo.dismissed, isEmpty);
+  });
 }

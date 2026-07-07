@@ -639,12 +639,15 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                                 style: body(14, FontWeight.w600, t.ink)),
                           ]),
                           const SizedBox(height: 12),
-                          TkSegmented<bool>(
-                            options: const [false, true],
-                            value: _challenge == 'math',
-                            labelOf: (v) => v ? 'Solve math' : 'Off',
-                            onChanged: (v) =>
-                                setState(() => _challenge = v ? 'math' : null),
+                          TkSegmented<String?>(
+                            options: const [null, 'math', 'typed'],
+                            value: _challenge,
+                            labelOf: (v) => switch (v) {
+                              'math' => 'Math',
+                              'typed' => 'Type phrase',
+                              _ => 'Off',
+                            },
+                            onChanged: (v) => setState(() => _challenge = v),
                           ),
                         ]),
                   ),
