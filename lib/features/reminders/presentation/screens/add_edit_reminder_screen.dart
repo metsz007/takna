@@ -61,6 +61,10 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
   int _nagCount = 8;
   // 0 = off; N = a gentle heads-up notification N minutes before the fire.
   int _headsUp = 0;
+  // Chaining: id of the reminder to arm on dismiss (null = off) and how many
+  // minutes after dismiss to ring it.
+  String? _chainedId;
+  int _chainDelay = 5;
   // true = save as a reusable template (hidden from home, never fires).
   bool _isTemplate = false;
   bool _loaded = false;
@@ -151,6 +155,9 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
     _nag = r.nagMinutes;
     _nagCount = r.nagCount ?? 8;
     _headsUp = r.headsUpMinutes ?? 0;
+    // asCopy carries the chain too — a duplicated routine step keeps its link.
+    _chainedId = r.chainedReminderId;
+    _chainDelay = r.chainDelayMinutes ?? 5;
     if (!asCopy) {
       // Identity field: an edit of a template stays a template; a copy leaves
       // _isTemplate at its create-mode default (false) → a real new reminder.
@@ -212,6 +219,8 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       nagCount: _nagCount,
       isTemplate: _isTemplate,
       headsUpMinutes: _headsUp == 0 ? null : _headsUp,
+      chainedReminderId: _chainedId,
+      chainDelayMinutes: _chainedId == null ? null : _chainDelay,
       // ponytail: free text, no length cap — trim-to-null is the whole input.
       // Tap-to-fill suggestion chips (plan 23) cover typo-avoidance;
       // deliberately not live autocomplete or normalization.
@@ -257,6 +266,42 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
         lastDate: DateTime.now().add(const Duration(days: 365 * 5)));
   }
 
+  // ponytail: a showModalBottomSheet with a ListView of titles is enough — the
+  // recurrence sheet is the local precedent for a modal that returns a value.
+  // No dedicated picker widget, no new provider.
+  Future<void> _pickChainTarget(List<Reminder> chainable) async {
+    final t = context.tk;
+    final picked = await showModalBottomSheet<String?>(
+      context: context,
+      backgroundColor: t.surface,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          children: [
+            ListTile(
+              leading: Icon(Icons.block, color: t.ink3),
+              title: Text('Nothing', style: body(15, FontWeight.w600, t.ink)),
+              onTap: () => Navigator.pop(ctx, ''), // '' = sentinel for clear
+            ),
+            for (final r in chainable)
+              ListTile(
+                leading: Icon(
+                    r.id == _chainedId ? Icons.check : Icons.notifications_outlined,
+                    color: r.id == _chainedId ? t.accent : t.ic1),
+                title: Text(r.title, style: body(15, FontWeight.w600, t.ink)),
+                onTap: () => Navigator.pop(ctx, r.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return; // dismissed the sheet — no change
+    setState(() => _chainedId = picked.isEmpty ? null : picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
@@ -269,6 +314,15 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       for (final r in ref.watch(remindersStreamProvider).value ?? const <Reminder>[])
         if (!r.isTemplate) r
     ]);
+    // ponytail: reuse the list `build` already watches for tag suggestions —
+    // no new provider, no dedicated picker widget. Excluding self is the
+    // picker-side half of the cycle guard (the DB targetId == id check is the belt).
+    final chainable = [
+      for (final r in ref.watch(remindersStreamProvider).value ?? const <Reminder>[])
+        if (!r.isTemplate && r.id != widget.reminderId) r
+    ];
+    final chainMatches = chainable.where((r) => r.id == _chainedId);
+    final chainTarget = chainMatches.isEmpty ? null : chainMatches.first;
     if (!_loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return Scaffold(
       body: SafeArea(
@@ -611,6 +665,49 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                       labelOf: (v) => v == 0 ? 'Off' : '$v min',
                       onChanged: (v) => setState(() => _headsUp = v),
                     ),
+                  ]),
+                ),
+                const SizedBox(height: 11),
+                // chain: when this reminder is dismissed, arm another to ring N
+                // minutes later — one step of a routine advances per dismissal.
+                TkCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Icon(Icons.link, size: 20, color: t.ic1),
+                      const SizedBox(width: 13),
+                      Text('When dismissed', style: body(14, FontWeight.w600, t.ink)),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text('Ring another reminder a few minutes after this one is dismissed.',
+                        style: body(12, FontWeight.w400, t.ink3)),
+                    const SizedBox(height: 12),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _pickChainTarget(chainable),
+                      child: Row(children: [
+                        Expanded(
+                            child: Text('Then ring',
+                                style: body(14, FontWeight.w400, t.ink2))),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                              color: t.accentSoft, borderRadius: BorderRadius.circular(8)),
+                          child: Text(chainTarget?.title ?? 'Nothing',
+                              style: display(13, FontWeight.w600, t.accentInk)),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(Icons.chevron_right, size: 16, color: t.ink3),
+                      ]),
+                    ),
+                    if (_chainedId != null) ...[
+                      const SizedBox(height: 12),
+                      TkSegmented<int>(
+                        options: const [5, 10, 15, 30],
+                        value: _chainDelay,
+                        labelOf: (v) => '$v min',
+                        onChanged: (v) => setState(() => _chainDelay = v),
+                      ),
+                    ],
                   ]),
                 ),
                 const SizedBox(height: 11),

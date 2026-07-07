@@ -256,6 +256,29 @@ class $RemindersTable extends Reminders
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _chainedReminderIdMeta = const VerificationMeta(
+    'chainedReminderId',
+  );
+  @override
+  late final GeneratedColumn<String> chainedReminderId =
+      GeneratedColumn<String>(
+        'chained_reminder_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _chainDelayMinutesMeta = const VerificationMeta(
+    'chainDelayMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> chainDelayMinutes = GeneratedColumn<int>(
+    'chain_delay_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isTemplateMeta = const VerificationMeta(
     'isTemplate',
   );
@@ -317,6 +340,8 @@ class $RemindersTable extends Reminders
     nagCount,
     headsUpMinutes,
     dismissedUntil,
+    chainedReminderId,
+    chainDelayMinutes,
     isTemplate,
     createdAt,
     updatedAt,
@@ -494,6 +519,24 @@ class $RemindersTable extends Reminders
         ),
       );
     }
+    if (data.containsKey('chained_reminder_id')) {
+      context.handle(
+        _chainedReminderIdMeta,
+        chainedReminderId.isAcceptableOrUnknown(
+          data['chained_reminder_id']!,
+          _chainedReminderIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('chain_delay_minutes')) {
+      context.handle(
+        _chainDelayMinutesMeta,
+        chainDelayMinutes.isAcceptableOrUnknown(
+          data['chain_delay_minutes']!,
+          _chainDelayMinutesMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_template')) {
       context.handle(
         _isTemplateMeta,
@@ -613,6 +656,14 @@ class $RemindersTable extends Reminders
         DriftSqlType.dateTime,
         data['${effectivePrefix}dismissed_until'],
       ),
+      chainedReminderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chained_reminder_id'],
+      ),
+      chainDelayMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chain_delay_minutes'],
+      ),
       isTemplate: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_template'],
@@ -657,6 +708,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final int? nagCount;
   final int? headsUpMinutes;
   final DateTime? dismissedUntil;
+  final String? chainedReminderId;
+  final int? chainDelayMinutes;
   final bool isTemplate;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -683,6 +736,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     this.nagCount,
     this.headsUpMinutes,
     this.dismissedUntil,
+    this.chainedReminderId,
+    this.chainDelayMinutes,
     required this.isTemplate,
     required this.createdAt,
     required this.updatedAt,
@@ -738,6 +793,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     if (!nullToAbsent || dismissedUntil != null) {
       map['dismissed_until'] = Variable<DateTime>(dismissedUntil);
     }
+    if (!nullToAbsent || chainedReminderId != null) {
+      map['chained_reminder_id'] = Variable<String>(chainedReminderId);
+    }
+    if (!nullToAbsent || chainDelayMinutes != null) {
+      map['chain_delay_minutes'] = Variable<int>(chainDelayMinutes);
+    }
     map['is_template'] = Variable<bool>(isTemplate);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -792,6 +853,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       dismissedUntil: dismissedUntil == null && nullToAbsent
           ? const Value.absent()
           : Value(dismissedUntil),
+      chainedReminderId: chainedReminderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chainedReminderId),
+      chainDelayMinutes: chainDelayMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chainDelayMinutes),
       isTemplate: Value(isTemplate),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -826,6 +893,10 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       nagCount: serializer.fromJson<int?>(json['nagCount']),
       headsUpMinutes: serializer.fromJson<int?>(json['headsUpMinutes']),
       dismissedUntil: serializer.fromJson<DateTime?>(json['dismissedUntil']),
+      chainedReminderId: serializer.fromJson<String?>(
+        json['chainedReminderId'],
+      ),
+      chainDelayMinutes: serializer.fromJson<int?>(json['chainDelayMinutes']),
       isTemplate: serializer.fromJson<bool>(json['isTemplate']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -857,6 +928,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'nagCount': serializer.toJson<int?>(nagCount),
       'headsUpMinutes': serializer.toJson<int?>(headsUpMinutes),
       'dismissedUntil': serializer.toJson<DateTime?>(dismissedUntil),
+      'chainedReminderId': serializer.toJson<String?>(chainedReminderId),
+      'chainDelayMinutes': serializer.toJson<int?>(chainDelayMinutes),
       'isTemplate': serializer.toJson<bool>(isTemplate),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -886,6 +959,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     Value<int?> nagCount = const Value.absent(),
     Value<int?> headsUpMinutes = const Value.absent(),
     Value<DateTime?> dismissedUntil = const Value.absent(),
+    Value<String?> chainedReminderId = const Value.absent(),
+    Value<int?> chainDelayMinutes = const Value.absent(),
     bool? isTemplate,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -916,6 +991,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     dismissedUntil: dismissedUntil.present
         ? dismissedUntil.value
         : this.dismissedUntil,
+    chainedReminderId: chainedReminderId.present
+        ? chainedReminderId.value
+        : this.chainedReminderId,
+    chainDelayMinutes: chainDelayMinutes.present
+        ? chainDelayMinutes.value
+        : this.chainDelayMinutes,
     isTemplate: isTemplate ?? this.isTemplate,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -964,6 +1045,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       dismissedUntil: data.dismissedUntil.present
           ? data.dismissedUntil.value
           : this.dismissedUntil,
+      chainedReminderId: data.chainedReminderId.present
+          ? data.chainedReminderId.value
+          : this.chainedReminderId,
+      chainDelayMinutes: data.chainDelayMinutes.present
+          ? data.chainDelayMinutes.value
+          : this.chainDelayMinutes,
       isTemplate: data.isTemplate.present
           ? data.isTemplate.value
           : this.isTemplate,
@@ -997,6 +1084,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('nagCount: $nagCount, ')
           ..write('headsUpMinutes: $headsUpMinutes, ')
           ..write('dismissedUntil: $dismissedUntil, ')
+          ..write('chainedReminderId: $chainedReminderId, ')
+          ..write('chainDelayMinutes: $chainDelayMinutes, ')
           ..write('isTemplate: $isTemplate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -1028,6 +1117,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     nagCount,
     headsUpMinutes,
     dismissedUntil,
+    chainedReminderId,
+    chainDelayMinutes,
     isTemplate,
     createdAt,
     updatedAt,
@@ -1058,6 +1149,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.nagCount == this.nagCount &&
           other.headsUpMinutes == this.headsUpMinutes &&
           other.dismissedUntil == this.dismissedUntil &&
+          other.chainedReminderId == this.chainedReminderId &&
+          other.chainDelayMinutes == this.chainDelayMinutes &&
           other.isTemplate == this.isTemplate &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -1086,6 +1179,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<int?> nagCount;
   final Value<int?> headsUpMinutes;
   final Value<DateTime?> dismissedUntil;
+  final Value<String?> chainedReminderId;
+  final Value<int?> chainDelayMinutes;
   final Value<bool> isTemplate;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -1113,6 +1208,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.nagCount = const Value.absent(),
     this.headsUpMinutes = const Value.absent(),
     this.dismissedUntil = const Value.absent(),
+    this.chainedReminderId = const Value.absent(),
+    this.chainDelayMinutes = const Value.absent(),
     this.isTemplate = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1141,6 +1238,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.nagCount = const Value.absent(),
     this.headsUpMinutes = const Value.absent(),
     this.dismissedUntil = const Value.absent(),
+    this.chainedReminderId = const Value.absent(),
+    this.chainDelayMinutes = const Value.absent(),
     this.isTemplate = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -1174,6 +1273,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<int>? nagCount,
     Expression<int>? headsUpMinutes,
     Expression<DateTime>? dismissedUntil,
+    Expression<String>? chainedReminderId,
+    Expression<int>? chainDelayMinutes,
     Expression<bool>? isTemplate,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -1202,6 +1303,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (nagCount != null) 'nag_count': nagCount,
       if (headsUpMinutes != null) 'heads_up_minutes': headsUpMinutes,
       if (dismissedUntil != null) 'dismissed_until': dismissedUntil,
+      if (chainedReminderId != null) 'chained_reminder_id': chainedReminderId,
+      if (chainDelayMinutes != null) 'chain_delay_minutes': chainDelayMinutes,
       if (isTemplate != null) 'is_template': isTemplate,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1232,6 +1335,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<int?>? nagCount,
     Value<int?>? headsUpMinutes,
     Value<DateTime?>? dismissedUntil,
+    Value<String?>? chainedReminderId,
+    Value<int?>? chainDelayMinutes,
     Value<bool>? isTemplate,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -1260,6 +1365,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       nagCount: nagCount ?? this.nagCount,
       headsUpMinutes: headsUpMinutes ?? this.headsUpMinutes,
       dismissedUntil: dismissedUntil ?? this.dismissedUntil,
+      chainedReminderId: chainedReminderId ?? this.chainedReminderId,
+      chainDelayMinutes: chainDelayMinutes ?? this.chainDelayMinutes,
       isTemplate: isTemplate ?? this.isTemplate,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1336,6 +1443,12 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (dismissedUntil.present) {
       map['dismissed_until'] = Variable<DateTime>(dismissedUntil.value);
     }
+    if (chainedReminderId.present) {
+      map['chained_reminder_id'] = Variable<String>(chainedReminderId.value);
+    }
+    if (chainDelayMinutes.present) {
+      map['chain_delay_minutes'] = Variable<int>(chainDelayMinutes.value);
+    }
     if (isTemplate.present) {
       map['is_template'] = Variable<bool>(isTemplate.value);
     }
@@ -1376,6 +1489,8 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('nagCount: $nagCount, ')
           ..write('headsUpMinutes: $headsUpMinutes, ')
           ..write('dismissedUntil: $dismissedUntil, ')
+          ..write('chainedReminderId: $chainedReminderId, ')
+          ..write('chainDelayMinutes: $chainDelayMinutes, ')
           ..write('isTemplate: $isTemplate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1976,6 +2091,8 @@ typedef $$RemindersTableCreateCompanionBuilder =
       Value<int?> nagCount,
       Value<int?> headsUpMinutes,
       Value<DateTime?> dismissedUntil,
+      Value<String?> chainedReminderId,
+      Value<int?> chainDelayMinutes,
       Value<bool> isTemplate,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -2005,6 +2122,8 @@ typedef $$RemindersTableUpdateCompanionBuilder =
       Value<int?> nagCount,
       Value<int?> headsUpMinutes,
       Value<DateTime?> dismissedUntil,
+      Value<String?> chainedReminderId,
+      Value<int?> chainDelayMinutes,
       Value<bool> isTemplate,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -2127,6 +2246,16 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<DateTime> get dismissedUntil => $composableBuilder(
     column: $table.dismissedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chainedReminderId => $composableBuilder(
+    column: $table.chainedReminderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chainDelayMinutes => $composableBuilder(
+    column: $table.chainDelayMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2265,6 +2394,16 @@ class $$RemindersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get chainedReminderId => $composableBuilder(
+    column: $table.chainedReminderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chainDelayMinutes => $composableBuilder(
+    column: $table.chainDelayMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isTemplate => $composableBuilder(
     column: $table.isTemplate,
     builder: (column) => ColumnOrderings(column),
@@ -2376,6 +2515,16 @@ class $$RemindersTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get chainedReminderId => $composableBuilder(
+    column: $table.chainedReminderId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get chainDelayMinutes => $composableBuilder(
+    column: $table.chainDelayMinutes,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isTemplate => $composableBuilder(
     column: $table.isTemplate,
     builder: (column) => column,
@@ -2438,6 +2587,8 @@ class $$RemindersTableTableManager
                 Value<int?> nagCount = const Value.absent(),
                 Value<int?> headsUpMinutes = const Value.absent(),
                 Value<DateTime?> dismissedUntil = const Value.absent(),
+                Value<String?> chainedReminderId = const Value.absent(),
+                Value<int?> chainDelayMinutes = const Value.absent(),
                 Value<bool> isTemplate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2465,6 +2616,8 @@ class $$RemindersTableTableManager
                 nagCount: nagCount,
                 headsUpMinutes: headsUpMinutes,
                 dismissedUntil: dismissedUntil,
+                chainedReminderId: chainedReminderId,
+                chainDelayMinutes: chainDelayMinutes,
                 isTemplate: isTemplate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2494,6 +2647,8 @@ class $$RemindersTableTableManager
                 Value<int?> nagCount = const Value.absent(),
                 Value<int?> headsUpMinutes = const Value.absent(),
                 Value<DateTime?> dismissedUntil = const Value.absent(),
+                Value<String?> chainedReminderId = const Value.absent(),
+                Value<int?> chainDelayMinutes = const Value.absent(),
                 Value<bool> isTemplate = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -2521,6 +2676,8 @@ class $$RemindersTableTableManager
                 nagCount: nagCount,
                 headsUpMinutes: headsUpMinutes,
                 dismissedUntil: dismissedUntil,
+                chainedReminderId: chainedReminderId,
+                chainDelayMinutes: chainDelayMinutes,
                 isTemplate: isTemplate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

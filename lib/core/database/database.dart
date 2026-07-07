@@ -56,6 +56,12 @@ class Reminders extends Table {
   // Record of the user's Dismiss tap (like snoozedUntil): occurrences anchored
   // at or before this emit no fires. Self-expiring — never needs clearing.
   DateTimeColumn get dismissedUntil => dateTime().nullable()();
+  // Chaining: when this reminder is dismissed, arm chainedReminderId to ring
+  // chainDelayMinutes later (see setDismissedUntil). null id = no chain. Both
+  // are user config, not derived — the chain *fire* is derived (a snoozedUntil),
+  // this is the trigger rule the user set.
+  TextColumn get chainedReminderId => text().nullable()();
+  IntColumn get chainDelayMinutes => integer().nullable()();
   // true = a reusable shape, not a live reminder: hidden from home and never
   // scheduled (getEnabled() excludes it). Instantiated by copying via
   // /add?copy=. Non-nullable to match the other flag columns.
@@ -105,7 +111,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -128,6 +134,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 14) await m.addColumn(reminders, reminders.nagCount);
           if (from < 15) await m.addColumn(reminders, reminders.checklist);
           if (from < 16) await m.addColumn(reminders, reminders.vibeKey);
+          if (from < 17) {
+            await m.addColumn(reminders, reminders.chainedReminderId);
+            await m.addColumn(reminders, reminders.chainDelayMinutes);
+          }
           // ponytail: one text column, newline-delimited — not a child table
           // and not JSON. Ceiling: if an item ever needs its own fields (a
           // per-item due time, a stored done-flag), promote to a child table
@@ -154,9 +164,28 @@ class AppDatabase extends _$AppDatabase {
       (update(reminders)..where((t) => t.id.equals(id)))
           .write(RemindersCompanion(snoozedUntil: Value(until)));
 
-  Future<void> setDismissedUntil(String id, DateTime? until) =>
-      (update(reminders)..where((t) => t.id.equals(id)))
-          .write(RemindersCompanion(dismissedUntil: Value(until)));
+  Future<void> setDismissedUntil(String id, DateTime? until) async {
+    await (update(reminders)..where((t) => t.id.equals(id)))
+        .write(RemindersCompanion(dismissedUntil: Value(until)));
+    if (until == null) return; // a clear, not a dismiss — never arms
+    final src = await getById(id);
+    final targetId = src?.chainedReminderId;
+    if (targetId == null || targetId == id) return; // no chain / self → no-op
+    final target = await getById(targetId);
+    if (target == null) return; // chained reminder was deleted → no-op
+    final delay = (src!.chainDelayMinutes ?? 5).clamp(1, 720);
+    await setSnoozedUntil(targetId, until.add(Duration(minutes: delay)));
+    // ponytail: arming reuses setSnoozedUntil — the exact reboot-durable one-off
+    // the scheduler already rebuilds (scheduler.dart:86). No new column, no new
+    // scheduler branch. The caller reconciles right after (both dismiss paths
+    // do), so the armed fire is scheduled in the same pass.
+    // ponytail: no depth counter / cycle guard needed. Arming only *writes a
+    // future snoozedUntil* — it never dismisses anything, so it cannot recurse.
+    // A chain advances one hop per real human dismiss of a real ring; X→Y→X is a
+    // user-driven ping-pong that stops the instant the user stops dismissing.
+    // The targetId == id line kills the one trivial self-loop; that's the whole
+    // guard.
+  }
 
   Future<void> setEnabled(String id, bool enabled) =>
       (update(reminders)..where((t) => t.id.equals(id)))
