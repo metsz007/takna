@@ -1,5 +1,5 @@
 ---
-status: planned
+status: in-progress
 verified-by:
   - test/app_shortcuts_test.dart
 ---
