@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/today_list_widget_test.dart
 ---
@@ -293,19 +293,19 @@ No scheduler, repository, notification-service, DB, router, home-screen, or
   still pass unchanged (the new push block sits inside the same
   `Platform.isAndroid` + `try/catch` that no-ops under `flutter test`, and
   `nextReminderSnapshot` / `pushNextReminder`'s existing keys are untouched).
-- [ ] Manual (device/emulator): create three reminders due later **today** →
+- [x] Manual (device/emulator): create three reminders due later **today** →
   long-press home → **Widgets** → Takna → place the **today-list** widget → it
   shows all three, earliest first, title + time. The plan-10 single-next widget
   is still separately placeable and unchanged.
-- [ ] Manual: add a fourth reminder sooner than the others → list re-sorts with
+- [x] Manual: add a fourth reminder sooner than the others → list re-sorts with
   it on top within a moment (reconcile-on-write). Add enough to exceed 4 →
   "+N more" footer appears; the visible rows are the earliest 4.
-- [ ] Manual: complete/dismiss the earliest one (let an alarm-style one ring and
+- [x] Manual: complete/dismiss the earliest one (let an alarm-style one ring and
   tap Dismiss) → it drops off and the list advances (background-isolate reconcile
   pushes both widgets).
-- [ ] Manual: a day with nothing left → widget shows just the `TODAY` eyebrow,
+- [x] Manual: a day with nothing left → widget shows just the `TODAY` eyebrow,
   no rows, no crash. Tap the widget → the app opens.
-- [ ] Manual: reboot with the widget placed → it re-renders its last pushed rows
+- [x] Manual: reboot with the widget placed → it re-renders its last pushed rows
   (native `onUpdate` reads persisted `SharedPreferences`); opening the app
   re-pushes fresh.
 
