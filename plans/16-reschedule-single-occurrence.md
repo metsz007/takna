@@ -308,12 +308,12 @@ providers.
   null; other defaults unchanged).
 - Add an old-backup guard like `skip_test`'s: a pre-16 backup JSON without the
   `movedDates` key decodes with a null column.
-- [ ] Manual (device/emulator): create a daily 8am reminder; open detail; on
+- [x] Manual (device/emulator): create a daily 8am reminder; open detail; on
   tomorrow's row tap **Move** → pick 3pm → the row shows 3pm with a "Moved" badge,
   the hero/next-5 reflect it, and (verify via the next-fire label / no 8am ring)
   tomorrow rings at 3pm while every other day still rings at 8am. Tap **Undo** →
   the row returns to 8am.
-- [ ] Manual: move an occurrence, force-quit and reopen the app → the move
+- [x] Manual: move an occurrence, force-quit and reopen the app → the move
   survives (stored in the DB, re-armed on open).
 
 ## Reconcile implications

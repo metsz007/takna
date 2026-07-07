@@ -147,12 +147,12 @@ providers, settings.
     directly).
 - `flutter analyze` clean; all existing suites still pass (this only adds code —
   no existing behavior changes).
-- [ ] Manual (device/emulator): on the home screen tap "10 min" → snackbar
+- [x] Manual (device/emulator): on the home screen tap "10 min" → snackbar
   confirms the fire time, a "10 min timer" appears in Today and (if soonest)
   becomes the hero with a "in 10m" countdown. Wait it out (or set 1 min via a
   temporary durations tweak) → it rings as an alarm. Open it → detail/edit/delete
   and alarm history all work like any reminder.
-- [ ] Manual: with zero reminders, the empty state also shows the timer chips and
+- [x] Manual: with zero reminders, the empty state also shows the timer chips and
   a tap creates the first reminder.
 
 ## Out of scope

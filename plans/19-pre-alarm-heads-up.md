@@ -206,13 +206,13 @@ elsewhere (nullable column → no constructor change).
   suites pass unchanged — `database_default_test` still green (new column is
   nullable, defaults to `null`, existing `Reminder(...)` literals compile as-is),
   `nagging_test` untouched (`occurrenceFireTimes` unchanged).
-- [ ] Manual (device/emulator): create an **alarm** reminder ~12 min out,
+- [x] Manual (device/emulator): create an **alarm** reminder ~12 min out,
   "Remind me: At time", Heads-up "10 min". Confirm a **silent/gentle**
   notification "…/in 10 min" arrives ~10 min before, then the full **alarm** rings
   at the reminder time (proves additive + gentle).
-- [ ] Manual: set the same reminder to **Notification** alert style — the
+- [x] Manual: set the same reminder to **Notification** alert style — the
   heads-up and the real fire are both gentle; nothing rings.
-- [ ] Manual: set Heads-up "Off" on an existing reminder, save — only the real
+- [x] Manual: set Heads-up "Off" on an existing reminder, save — only the real
   fire happens (no stray gentle notification), confirming the off path.
 
 ## Out of scope

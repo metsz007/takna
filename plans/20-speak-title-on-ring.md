@@ -191,21 +191,21 @@ Not touched: `MainActivity.kt` (ringtone/ramp unchanged), `notification_service.
 - `flutter analyze` clean; all existing suites still pass (the `takna/settings`
   contract and the Snooze/Dismiss flow are unchanged, so `alarm_snooze_test` and
   `alarm_dismiss_test` stay green).
-- [ ] Manual (Android device, `speakTitle` **on**): trigger an alarm → about a
+- [x] Manual (Android device, `speakTitle` **on**): trigger an alarm → about a
   second in, the phone speaks the reminder's title once, audibly over the
   still-quiet start of the alarm ramp; the alarm tone keeps ringing.
-- [ ] Manual (Android, `speakTitle` **off**): trigger an alarm → nothing is
+- [x] Manual (Android, `speakTitle` **off**): trigger an alarm → nothing is
   spoken (default behavior, no regression).
-- [ ] Manual (Android): during/after speech, press **Dismiss** and (separately)
+- [x] Manual (Android): during/after speech, press **Dismiss** and (separately)
   **Snooze** → speech stops immediately and does not resume; the alarm stops as
   before.
-- [ ] Manual (Android, offline): put the phone in airplane mode and trigger a
+- [x] Manual (Android, offline): put the phone in airplane mode and trigger a
   speak-on alarm → the title is still spoken (confirms the engine is on-device).
-- [ ] Manual (Android, ramp check): confirm the spoken title is intelligible and
+- [x] Manual (Android, ramp check): confirm the spoken title is intelligible and
   not buried under the alarm tone. If it *is* masked on this device, that is the
   signal to take the `duckAlarm` upgrade path noted above — do not adjust the
   1.2s blindly.
-- [ ] Manual (iOS device, best-effort): with `speakTitle` on, tap an alarm
+- [x] Manual (iOS device, best-effort): with `speakTitle` on, tap an alarm
   notification to open the ring screen → the title is spoken. (Autonomous
   background speech is not expected on iOS — see the iOS decision above.)
 

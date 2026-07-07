@@ -223,15 +223,15 @@ providers, notifications, the widget. All expand the RRULE already.
     returns null (so home shows "No upcoming", covered by existing behavior).
 - `flutter analyze` clean; all existing suites still pass (recurrence, scheduler,
   detail_snooze, database_default_test — no schema touched).
-- [ ] Manual (device/emulator): create a daily reminder, Ends = On date tomorrow
+- [x] Manual (device/emulator): create a daily reminder, Ends = On date tomorrow
   → detail's "next 5" shows only through tomorrow; the day after, the reminder
   reads "No upcoming" on home and never rings.
-- [ ] Manual: create a daily reminder, Ends = After 3 times → exactly 3 fires
+- [x] Manual: create a daily reminder, Ends = After 3 times → exactly 3 fires
   then "No upcoming".
-- [ ] Manual: edit an existing recurring reminder, set an end date, save, reopen
+- [x] Manual: edit an existing recurring reminder, set an end date, save, reopen
   → the Ends card shows the same date (round-trips); switch to After N and back
   to Never and confirm it clears.
-- [ ] Manual: a plain recurring reminder with Ends = Never saves and behaves
+- [x] Manual: a plain recurring reminder with Ends = Never saves and behaves
   exactly as before (no regression to the endless case).
 
 ## Out of scope
