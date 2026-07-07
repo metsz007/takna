@@ -139,7 +139,7 @@ change.
 - `flutter analyze` is clean; existing suites still pass — especially
   `test/add_edit_test.dart` (same screen) and `test/tags_test.dart`
   (`distinctTags` untouched).
-- [ ] Manual (device/emulator): create reminders tagged "work" and "home"; open
+- [x] Manual (device/emulator): create reminders tagged "work" and "home"; open
   Add (or edit any reminder) → under the tag field, `work` and `home` chips
   appear → tap `home` → the field fills with "home" → Save → the reminder carries
   tag "home" and home's `home` filter chip narrows to it. With zero tagged

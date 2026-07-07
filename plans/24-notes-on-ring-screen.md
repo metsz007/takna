@@ -141,7 +141,7 @@ router change.
   `test/alarm_dismiss_test.dart` (the notes block is additive; those fakes'
   `getById` returns `notes: null` or an empty db, so their screens are
   unchanged).
-- [ ] Manual (device/emulator): create an alarm reminder with a note (e.g.
+- [x] Manual (device/emulator): create an alarm reminder with a note (e.g.
   "Two tablets with water"), let it ring full-screen → the note shows muted
   under the title, above the clock → snooze/dismiss still reachable. Create a
   second reminder with **no** note → its ring screen looks exactly as before

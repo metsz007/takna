@@ -136,7 +136,7 @@ No repository, scheduler, DB, notification-service, router, or `add_edit` change
 - `flutter analyze` clean.
 - Existing suites still green — `test/notification_action_test.dart` and
   `test/detail_snooze_test.dart` (other snooze surfaces) are untouched.
-- [ ] Manual (device/emulator): Settings → Defaults → set the three snooze
+- [x] Manual (device/emulator): Settings → Defaults → set the three snooze
   presets to non-default values (e.g. 15 / 30 / 60) → let an alarm ring
   full-screen → the three chips show 15 / 30 / 60 → tap one → screen closes and
   the reminder shows `SNOOZED` at now + that many minutes. Reinstall-fresh (or

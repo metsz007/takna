@@ -204,7 +204,7 @@ occurrence/`fired` logic beyond the two constant→column reads, and every
   suites pass unchanged — `database_default_test` still green (new column is
   nullable, defaults to NULL → read as 8, existing `Reminder(...)` literals compile
   as-is), `test/add_edit_test.dart` unaffected by the conditional picker.
-- [ ] Manual (device/emulator): create an alarm reminder ~2 min out, offset "5 min
+- [x] Manual (device/emulator): create an alarm reminder ~2 min out, offset "5 min
   before", nag "Every 5 min", re-ring count **2×**. Let it ring; confirm it
   re-rings at most **2** times after the at-time fire, then stops on its own
   (without a Dismiss). Edit an existing nagging reminder → the count picker appears
