@@ -31,6 +31,9 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
   // null = off / not yet loaded; 'math' = gate Dismiss behind a math problem.
   // Looked up async, so there's a microtask window where it's null (see plan).
   String? _challenge;
+  // The reminder's notes, resolved from the same getById as soundKey/challenge.
+  // null = none or not-yet/unresolved → nothing renders (title-only screen).
+  String? _notes;
   // Non-null once Dismiss is tapped on a challenge reminder: the problem the
   // user must solve. Snooze is never gated by this.
   MathChallenge? _pending;
@@ -64,7 +67,15 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     // toward being able to dismiss, never toward trapping).
     ref.read(reminderRepositoryProvider).getById(p.reminderId).then((r) {
       _native.invokeMethod('playAlarm', {'sound': r?.soundKey});
-      if (mounted) setState(() => _challenge = r?.challenge);
+      // ponytail: same row, same await, same setState — reading `r?.notes` here
+      // is free. A second getById would be a redundant read and would violate
+      // the "one read path" instruction.
+      if (mounted) {
+        setState(() {
+          _challenge = r?.challenge;
+          _notes = r?.notes;
+        });
+      }
     });
     // Optionally say the title once, ~1.2s in — inside plan 14's <3s
     // RAMP_START window (alarm at its quietest) and after the TTS engine has
@@ -176,6 +187,18 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
             Text(p.title,
                 textAlign: TextAlign.center,
                 style: body(28, FontWeight.w800, heroInk, height: 1.2)),
+            // ponytail: no 'NOTES' label — the amber `REMINDER` eyebrow already
+            // frames this column; a second label is noise. Text-only, like the
+            // notification body. maxLines 4 is a display clamp, not truncation
+            // of stored data — the detail screen still shows the note in full.
+            if (_notes != null && _notes!.trim().isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(_notes!.trim(),
+                  textAlign: TextAlign.center,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: body(15, FontWeight.w400, heroSub, height: 1.4)),
+            ],
             const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
