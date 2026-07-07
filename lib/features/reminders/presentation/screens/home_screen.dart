@@ -54,6 +54,16 @@ final tagFilterProvider = StateProvider<String?>((ref) => null);
 /// tagFilterProvider; reopening shows an empty box.
 final searchQueryProvider = StateProvider<String>((ref) => '');
 
+/// Transient home selection: ids of reminders picked in multi-select mode.
+/// Empty = normal mode (no separate bool). Not persisted — same as
+/// tagFilterProvider. Assign a NEW set to trigger a rebuild (mutating in
+/// place won't notify).
+final homeSelectionProvider = StateProvider<Set<String>>((ref) => {});
+// ponytail: empty-set == "not in selection mode" — deselecting the last row
+// just empties the set and the bar/checkmarks vanish. A separate `bool
+// selecting` would let you sit in an empty selection mode; nobody asked for
+// that, and it's the standard Android behavior to exit at zero.
+
 /// Case-insensitive substring match over a reminder's title and notes.
 /// A blank query matches everything (search inactive). Pure/top-level so it's
 /// unit-testable without a widget, same seam as distinctTags.
@@ -124,35 +134,46 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tk;
     final reminders = ref.watch(remindersStreamProvider);
+    final selecting = ref.watch(homeSelectionProvider).isNotEmpty;
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: reminders.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Center(
-            child: Text('Something went wrong loading your reminders',
-                style: body(14, FontWeight.w600, t.ink2))),
-          data: (list) => list.isEmpty ? const _EmptyState() : _HomeList(list),
-        ),
-      ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: GestureDetector(
-          onTap: () => context.push('/add'),
-          child: Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: t.accent,
-              shape: BoxShape.circle,
-              boxShadow: const [
-                BoxShadow(color: Color(0x99E0A43B), blurRadius: 26, offset: Offset(0, 14), spreadRadius: -6)
-              ],
+        child: Column(children: [
+          const _SelectionBar(), // shrinks to nothing when empty
+          Expanded(
+            child: reminders.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(
+                child: Text('Something went wrong loading your reminders',
+                    style: body(14, FontWeight.w600, t.ink2))),
+              data: (list) =>
+                  list.isEmpty ? const _EmptyState() : _HomeList(list),
             ),
-            child: const Icon(Icons.add, color: Color(0xFF173B44), size: 28),
           ),
-        ),
+        ]),
       ),
+      // ponytail: the FAB is "add a reminder" — meaningless mid-selection, so
+      // it's gated off rather than left to float uselessly over the bar.
+      floatingActionButton: selecting
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: GestureDetector(
+                onTap: () => context.push('/add'),
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: t.accent,
+                    shape: BoxShape.circle,
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x99E0A43B), blurRadius: 26, offset: Offset(0, 14), spreadRadius: -6)
+                    ],
+                  ),
+                  child: const Icon(Icons.add, color: Color(0xFF173B44), size: 28),
+                ),
+              ),
+            ),
     );
   }
 }
@@ -614,11 +635,37 @@ class _ReminderRow extends ConsumerWidget {
         : DateUtils.isSameDay(at, DateTime.now())
             ? DateFormat('h:mm a').format(at)
             : '${_dayLabel(at)} · ${DateFormat('h:mm a').format(at)}';
+    final selection = ref.watch(homeSelectionProvider);
+    final selecting = selection.isNotEmpty;
+    final selected = selection.contains(reminder.id);
+    // ponytail: assign a fresh {...set} — StateProvider only notifies on a new
+    // reference. In-place add/remove is the classic riverpod no-rebuild trap.
+    void toggleSel() {
+      final next = {...selection};
+      if (selected) {
+        next.remove(reminder.id);
+      } else {
+        next.add(reminder.id);
+      }
+      ref.read(homeSelectionProvider.notifier).state = next;
+    }
+
     return TkCard(
-      onTap: () => context.push('/detail/${reminder.id}'),
+      onTap: selecting ? toggleSel : () => context.push('/detail/${reminder.id}'),
+      // long-press enters mode by selecting this row; once in mode, tap is enough.
+      onLongPress: selecting ? null : toggleSel,
       padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
       child: Row(children: [
-        TkIconBox(icon: snoozed ? Icons.snooze : Icons.notifications_outlined),
+        if (selected)
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+                color: t.accent, borderRadius: BorderRadius.circular(38 * .32)),
+            child: Icon(Icons.check, size: 38 * .52, color: t.onAccent),
+          )
+        else
+          TkIconBox(icon: snoozed ? Icons.snooze : Icons.notifications_outlined),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -636,12 +683,126 @@ class _ReminderRow extends ConsumerWidget {
             ]),
           ]),
         ),
-        const SizedBox(width: 8),
-        TkToggle(
-          value: reminder.isEnabled,
-          onChanged: (v) => ref.read(reminderRepositoryProvider).setEnabled(reminder.id, v),
-        ),
+        // A toggle competing with row-selection taps is confusing — hide it
+        // while selecting.
+        if (!selecting) ...[
+          const SizedBox(width: 8),
+          TkToggle(
+            value: reminder.isEnabled,
+            onChanged: (v) => ref.read(reminderRepositoryProvider).setEnabled(reminder.id, v),
+          ),
+        ],
       ]),
+    );
+  }
+}
+
+/// Contextual multi-select bar pinned above the home list. Copies _PauseBanner:
+/// a ConsumerWidget that shrinks to nothing when the selection is empty, else
+/// renders the accent bar with a count and the two batch actions.
+class _SelectionBar extends ConsumerWidget {
+  const _SelectionBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tk;
+    final sel = ref.watch(homeSelectionProvider);
+    if (sel.isEmpty) return const SizedBox.shrink(); // same as _PauseBanner
+    final all = ref.watch(remindersStreamProvider).value ?? const [];
+    final chosen = [for (final r in all) if (sel.contains(r.id)) r];
+    final allEnabled = chosen.isNotEmpty && chosen.every((r) => r.isEnabled);
+    // ponytail: `chosen` is derived from the live stream each build — selection
+    // holds ids, so a deleted/edited row can't leave stale reminder objects here.
+
+    void clear() => ref.read(homeSelectionProvider.notifier).state = {};
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(9, 8, 12, 8),
+        decoration:
+            BoxDecoration(color: t.accent, borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: clear,
+            child: const Padding(
+              padding: EdgeInsets.all(6),
+              child: Icon(Icons.close, size: 20, color: Color(0xFF173B44)),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text('${sel.length} selected',
+                style: body(14, FontWeight.w700, const Color(0xFF173B44))),
+          ),
+          // ponytail: Pause/Resume is ONE button, not two. Every selected
+          // reminder enabled → "Pause" (disable all); any already off →
+          // "Resume" (enable all). Per-row mixed toggling is what the row toggle
+          // already does one at a time.
+          _BarAction(
+            icon: allEnabled ? Icons.pause : Icons.play_arrow,
+            label: allEnabled ? 'Pause' : 'Resume',
+            onTap: () async {
+              await ref
+                  .read(reminderRepositoryProvider)
+                  .setEnabledMany(sel.toList(), !allEnabled);
+              clear();
+            },
+          ),
+          const SizedBox(width: 8),
+          _BarAction(
+            icon: Icons.delete_outline,
+            label: 'Delete',
+            onTap: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (d) => AlertDialog(
+                  title: Text('Delete ${sel.length} reminders?'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(d, false),
+                        child: const Text('Cancel')),
+                    TextButton(
+                        onPressed: () => Navigator.pop(d, true),
+                        child: const Text('Delete')),
+                  ],
+                ),
+              );
+              if (ok == true) {
+                await ref.read(reminderRepositoryProvider).deleteMany(sel.toList());
+                clear();
+              }
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Inline pill action inside _SelectionBar (dark on the accent bar).
+class _BarAction extends StatelessWidget {
+  const _BarAction({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+            color: const Color(0xFF173B44), borderRadius: BorderRadius.circular(20)),
+        child: Row(children: [
+          Icon(icon, size: 15, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(label, style: body(12, FontWeight.w700, Colors.white)),
+        ]),
+      ),
     );
   }
 }

@@ -118,4 +118,28 @@ class ReminderRepository {
     }
     await _scheduler.reconcile();
   }
+
+  /// Deletes many reminders in one pass, then a single reconcile (idempotent —
+  /// once at the end is correct and cheap, same as importAll).
+  Future<void> deleteMany(List<String> ids) async {
+    for (final id in ids) {
+      await _db.deleteById(id);
+    }
+    await _scheduler.reconcile();
+  }
+
+  /// Enables/disables many reminders, then one reconcile.
+  Future<void> setEnabledMany(List<String> ids, bool enabled) async {
+    for (final id in ids) {
+      final r = await _db.getById(id);
+      if (r == null) continue;
+      await _db.upsert(
+          r.copyWith(isEnabled: enabled, updatedAt: DateTime.now()));
+    }
+    await _scheduler.reconcile();
+  }
+  // ponytail: one reconcile for the whole batch, not per id. Looping the
+  // existing single `delete`/`setEnabled` would fire N full reconciles for one
+  // user action — importAll already established loop-writes-then-one-reconcile
+  // as the batch pattern here.
 }

@@ -80,11 +80,18 @@ class TkToggle extends StatelessWidget {
 
 /// Surface card with the design's border + radius.
 class TkCard extends StatelessWidget {
-  const TkCard({super.key, required this.child, this.padding, this.margin, this.onTap});
+  const TkCard(
+      {super.key,
+      required this.child,
+      this.padding,
+      this.margin,
+      this.onTap,
+      this.onLongPress});
   final Widget child;
   final EdgeInsets? padding;
   final EdgeInsets? margin;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +100,7 @@ class TkCard extends StatelessWidget {
       padding: margin ?? EdgeInsets.zero,
       child: GestureDetector(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Container(
           padding: padding ?? const EdgeInsets.all(15),
           decoration: BoxDecoration(
