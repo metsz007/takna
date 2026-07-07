@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/theme/theme.dart';
@@ -27,6 +29,8 @@ class AlarmScreen extends ConsumerStatefulWidget {
 
 class _AlarmScreenState extends ConsumerState<AlarmScreen> {
   static const _native = MethodChannel('takna/settings');
+  final _tts = FlutterTts();
+  Timer? _speak;
   late Timer _tick;
   // null = off / not yet loaded; 'math' = gate Dismiss behind a math problem.
   // Looked up async, so there's a microtask window where it's null (see plan).
@@ -48,9 +52,12 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     ref.read(databaseProvider).logFired(p.reminderId, p.title, 'fired');
     ref.read(notificationServiceProvider).cancel(p.id);
     // The OS notification may post a beat after we open (foreground-watcher
-    // race) — cancel again once it has had time to appear.
-    Timer(const Duration(seconds: 2),
-        () => ref.read(notificationServiceProvider).cancel(p.id));
+    // race) — cancel again once it has had time to appear. Guard `mounted`:
+    // Snooze/Dismiss can unmount us inside this 2s window, and reading `ref`
+    // after dispose throws.
+    Timer(const Duration(seconds: 2), () {
+      if (mounted) ref.read(notificationServiceProvider).cancel(p.id);
+    });
     // Ring-screen-only lookup: rings with the reminder's chosen soundKey and
     // reads its dismiss challenge in one fetch. A deleted/missing reminder →
     // sound null (default alarm) and _challenge null → no gate (fail open
@@ -59,11 +66,25 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
       _native.invokeMethod('playAlarm', {'sound': r?.soundKey});
       if (mounted) setState(() => _challenge = r?.challenge);
     });
+    // Optionally say the title once, ~1.2s in — inside plan 14's <3s
+    // RAMP_START window (alarm at its quietest) and after the TTS engine has
+    // had time to initialize. Blank title → nothing to say.
+    final title = p.title.trim();
+    if (title.isNotEmpty) {
+      SharedPreferences.getInstance().then((prefs) {
+        if (!(prefs.getBool('speakTitle') ?? false) || !mounted) return;
+        _speak = Timer(const Duration(milliseconds: 1200), () {
+          if (mounted) _tts.speak(title);
+        });
+      });
+    }
   }
 
   @override
   void dispose() {
     _native.invokeMethod('stopAlarm');
+    _speak?.cancel();
+    _tts.stop();
     _tick.cancel();
     _answer.dispose();
     super.dispose();
@@ -71,6 +92,8 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
 
   Future<void> _dismiss() async {
     final p = parsePayload(widget.payload);
+    _speak?.cancel();
+    _tts.stop();
     await _native.invokeMethod('stopAlarm');
     // Persist the dismissal (stops a nagging reminder's remaining re-rings)
     // and re-arm the rolling window (architecture: re-arm on alarm fire). A
@@ -97,6 +120,8 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
 
   Future<void> _snooze(int minutes) async {
     final p = parsePayload(widget.payload);
+    _speak?.cancel();
+    _tts.stop();
     await _native.invokeMethod('stopAlarm');
     await ref.read(reminderRepositoryProvider).snooze(p.reminderId, minutes);
     if (mounted) context.go('/');
