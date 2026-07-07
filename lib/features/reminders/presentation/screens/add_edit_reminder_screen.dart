@@ -31,6 +31,10 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
   final _tag = TextEditingController();
   DateTime _date = DateTime.now().add(const Duration(hours: 1));
   String? _rrule;
+  // End condition, kept separate from the base _rrule so the sheet's preset
+  // match and _toggleDay's BYDAY regex stay working; merged onto _rrule at save.
+  DateTime? _until;
+  int? _count;
   int _offset = 0;
   int _snooze = 5;
   bool _isAlarm = true;
@@ -109,7 +113,14 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
     _notes.text = r.notes ?? '';
     _tag.text = r.tag ?? '';
     _date = r.startDateTime;
-    _rrule = r.rruleString;
+    if (r.rruleString == null) {
+      _rrule = null;
+    } else {
+      final parts = splitRrule(r.rruleString!);
+      _rrule = parts.base;
+      _until = parts.until;
+      _count = parts.count;
+    }
     _offset = r.offsetMinutes;
     _snooze = r.snoozeMinutes;
     _isAlarm = r.isAlarm;
@@ -138,10 +149,15 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
     if (!_needsDate) {
       _date = DateTime(now.year, now.month, now.day, _date.hour, _date.minute);
     }
+    // Bake the end condition onto the base rule only at save; _rrule stays the
+    // bare FREQ/BYDAY the sheet and _toggleDay manipulate.
+    final rrule = _rrule == null
+        ? null
+        : withEndCondition(_rrule!, until: _until, count: _count);
     // For dateless repeats only the time-of-day (and rrule) is meaningful — the
     // date is normalized to today on every save, so don't let that count as a
     // schedule change. create mode: _loadedDate is null → always "changed".
-    final scheduleChanged = _rrule != _loadedRrule ||
+    final scheduleChanged = rrule != _loadedRrule ||
         (_needsDate
             ? _date != _loadedDate
             : _loadedDate == null ||
@@ -153,7 +169,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       startDateTime: _date,
       timeZone: tz.local.name,
-      rruleString: _rrule,
+      rruleString: rrule,
       offsetMinutes: _offset,
       snoozeMinutes: _snooze,
       // Keep a paused reminder paused, but re-enable if the user changed the
@@ -193,6 +209,19 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
     if (t == null) return;
     setState(() =>
         _date = DateTime(_date.year, _date.month, _date.day, t.hour, t.minute));
+  }
+
+  // End-date picker for the Ends card. Never before the series anchor.
+  Future<DateTime?> _pickUntil() {
+    final first = DateUtils.dateOnly(_date);
+    final initial = _until != null && !_until!.isBefore(first)
+        ? _until!
+        : _date.add(const Duration(days: 30));
+    return showDatePicker(
+        context: context,
+        initialDate: initial,
+        firstDate: first,
+        lastDate: DateTime.now().add(const Duration(days: 365 * 5)));
   }
 
   @override
@@ -259,7 +288,17 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                 TkCard(
                   onTap: () async {
                     final result = await showRecurrenceSheet(context, _rrule, _date);
-                    if (result != null) setState(() => _rrule = result.rrule);
+                    if (result != null) {
+                      setState(() {
+                        _rrule = result.rrule;
+                        // ponytail: only clear on "does not repeat"; changing
+                        // DAILY→WEEKLY keeps the same end date, probably intended.
+                        if (result.rrule == null) {
+                          _until = null;
+                          _count = null;
+                        }
+                      });
+                    }
                   },
                   padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
                   child: Row(children: [
@@ -271,6 +310,94 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                     Icon(Icons.chevron_right, size: 16, color: t.ink3),
                   ]),
                 ),
+                // ends card: bake UNTIL / COUNT onto a repeating rule so a
+                // series can stop on its own. Only shown when it repeats.
+                if (_rrule != null) ...[
+                  const SizedBox(height: 11),
+                  TkCard(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Icon(Icons.event_available, size: 20, color: t.ic1),
+                            const SizedBox(width: 13),
+                            Text('Ends', style: body(14, FontWeight.w600, t.ink)),
+                          ]),
+                          const SizedBox(height: 12),
+                          TkSegmented<int>(
+                            options: const [0, 1, 2],
+                            value: _until != null
+                                ? 1
+                                : _count != null
+                                    ? 2
+                                    : 0,
+                            labelOf: (v) => switch (v) {
+                              0 => 'Never',
+                              1 => 'On date',
+                              _ => 'After',
+                            },
+                            onChanged: (v) async {
+                              if (v == 0) {
+                                return setState(() {
+                                  _until = null;
+                                  _count = null;
+                                });
+                              }
+                              if (v == 1) {
+                                final d = await _pickUntil();
+                                if (d != null) {
+                                  setState(() {
+                                    _until = d;
+                                    _count = null;
+                                  });
+                                }
+                              } else {
+                                final n = await _promptCount(context, _count ?? 10);
+                                if (n != null) {
+                                  setState(() {
+                                    _count = n;
+                                    _until = null;
+                                  });
+                                }
+                              }
+                            },
+                          ),
+                          if (_until != null || _count != null) ...[
+                            const SizedBox(height: 12),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () async {
+                                if (_until != null) {
+                                  final d = await _pickUntil();
+                                  if (d != null) setState(() => _until = d);
+                                } else {
+                                  final n = await _promptCount(context, _count!);
+                                  if (n != null) setState(() => _count = n);
+                                }
+                              },
+                              child: Row(children: [
+                                Expanded(
+                                    child: Text(
+                                        _until != null ? 'End date' : 'Occurrences',
+                                        style: body(14, FontWeight.w400, t.ink2))),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 9, vertical: 4),
+                                  decoration: BoxDecoration(
+                                      color: t.accentSoft,
+                                      borderRadius: BorderRadius.circular(8)),
+                                  child: Text(
+                                      _until != null
+                                          ? DateFormat('EEE, MMM d, y').format(_until!)
+                                          : '$_count times',
+                                      style: display(13, FontWeight.w600, t.accentInk)),
+                                ),
+                              ]),
+                            ),
+                          ],
+                        ]),
+                  ),
+                ],
                 const SizedBox(height: 11),
                 // when card: full date for once/monthly, time-only for daily/weekly
                 TkCard(
@@ -544,6 +671,29 @@ Future<int?> _promptMinutes(BuildContext context, String title) async {
         TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
         TextButton(
             onPressed: () => Navigator.pop(d, int.tryParse(ctrl.text)),
+            child: const Text('OK')),
+      ],
+    ),
+  );
+}
+
+// Like _promptMinutes but for the Ends "After N times" count; clamps to >= 1.
+Future<int?> _promptCount(BuildContext context, int initial) async {
+  final ctrl = TextEditingController(text: '$initial');
+  return showDialog<int>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('Number of times'),
+      content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          decoration: const InputDecoration(suffixText: 'times')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+        TextButton(
+            onPressed: () =>
+                Navigator.pop(d, (int.tryParse(ctrl.text) ?? 0).clamp(1, 999)),
             child: const Text('OK')),
       ],
     ),

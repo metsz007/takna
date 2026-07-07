@@ -169,3 +169,30 @@ String recurrenceLabel(String? rruleString) {
   if (s.contains('FREQ=YEARLY')) return hasInterval ? 'Custom' : 'Yearly';
   return 'Custom';
 }
+
+/// Splits a stored RRULE into its base recurrence and its end condition.
+/// At most one of until/count is ever present (RFC + rrule enforce it).
+({String base, DateTime? until, int? count}) splitRrule(String rrule) {
+  final until = RegExp(r'UNTIL=(\d{4})(\d{2})(\d{2})').firstMatch(rrule);
+  final count = RegExp(r'COUNT=(\d+)').firstMatch(rrule);
+  final base = rrule.replaceAll(RegExp(r';?(UNTIL|COUNT)=[^;]*'), '');
+  return (
+    base: base,
+    until: until == null
+        ? null
+        : DateTime(int.parse(until.group(1)!), int.parse(until.group(2)!),
+            int.parse(until.group(3)!)),
+    count: count == null ? null : int.parse(count.group(1)!),
+  );
+}
+
+/// Appends UNTIL (whole-day, UTC-stamped to match _rawOccurrences' frame) or
+/// COUNT to a base RRULE. until wins if both are somehow set; neither → base.
+String withEndCondition(String base, {DateTime? until, int? count}) {
+  if (until != null) {
+    String p(int n) => n.toString().padLeft(2, '0');
+    return '$base;UNTIL=${until.year}${p(until.month)}${p(until.day)}T235959Z';
+  }
+  if (count != null) return '$base;COUNT=$count';
+  return base;
+}
