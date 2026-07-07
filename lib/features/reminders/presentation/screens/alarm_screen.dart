@@ -13,10 +13,6 @@ import '../../../../core/theme/theme.dart';
 import '../../domain/challenge.dart';
 import '../providers.dart';
 
-// ponytail: hardcoded presets — wire to a pref only if users ask. The
-// reminder's own default is still the primary big button below.
-const _snoozePresets = [5, 10, 30];
-
 /// Full-screen ringing UI, launched over the lock screen by the
 /// notification's full-screen intent (payload arrives via route extra).
 class AlarmScreen extends ConsumerStatefulWidget {
@@ -39,6 +35,10 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
   // user must solve. Snooze is never gated by this.
   MathChallenge? _pending;
   final _answer = TextEditingController();
+  // Quick-snooze chip durations, loaded from prefs in initState. The fallback
+  // is the initial value so chips render correctly for the microtask window
+  // before prefs resolve — same fail-safe idiom as _challenge.
+  List<int> _presets = const [5, 10, 30];
 
   @override
   void initState() {
@@ -78,6 +78,15 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
         });
       });
     }
+    // ponytail: separate tiny load rather than folding into the speakTitle
+    // block (which is gated on a non-empty title) — getInstance is cached, so
+    // the second call is free and the presets always load.
+    SharedPreferences.getInstance().then((prefs) {
+      if (!mounted) return;
+      int p(String k, int d) => (prefs.getInt(k) ?? d).clamp(1, 720);
+      setState(() => _presets =
+          [p('snoozePreset1', 5), p('snoozePreset2', 10), p('snoozePreset3', 30)]);
+    });
   }
 
   @override
@@ -184,7 +193,7 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
             // Quick presets: snooze by a chosen duration this once, without
             // touching the reminder's saved default (that's the big button).
             Row(children: [
-              for (final m in _snoozePresets) ...[
+              for (final m in _presets) ...[
                 Expanded(
                   child: GestureDetector(
                     onTap: () => _snooze(m),
@@ -200,7 +209,7 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
                     ),
                   ),
                 ),
-                if (m != _snoozePresets.last) const SizedBox(width: 10),
+                if (m != _presets.last) const SizedBox(width: 10),
               ],
             ]),
             const SizedBox(height: 12),

@@ -115,6 +115,52 @@ class _SettingsState extends ConsumerState<SettingsScreen> with WidgetsBindingOb
                             height: 1,
                             color: t.line,
                             margin: const EdgeInsets.symmetric(vertical: 16)),
+                        Text('Snooze presets', style: body(13.5, FontWeight.w600, t.ink)),
+                        const SizedBox(height: 10),
+                        // ponytail: options: const [5, 10, 15, 30, 60] — one curated
+                        // in-range list reused for all three slots; the whole set is
+                        // within 1–720 so the input boundary is clamped by
+                        // construction. No new widget, no dialog. Duplicate picks
+                        // across slots are allowed and harmless (two identical chips).
+                        Text('1st', style: body(12, FontWeight.w500, t.ink3)),
+                        const SizedBox(height: 6),
+                        TkSegmented<int>(
+                          options: const [5, 10, 15, 30, 60],
+                          value: prefs.getInt('snoozePreset1') ?? 5,
+                          labelOf: (v) => '$v min',
+                          onChanged: (v) async {
+                            await prefs.setInt('snoozePreset1', v);
+                            setState(() {});
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        Text('2nd', style: body(12, FontWeight.w500, t.ink3)),
+                        const SizedBox(height: 6),
+                        TkSegmented<int>(
+                          options: const [5, 10, 15, 30, 60],
+                          value: prefs.getInt('snoozePreset2') ?? 10,
+                          labelOf: (v) => '$v min',
+                          onChanged: (v) async {
+                            await prefs.setInt('snoozePreset2', v);
+                            setState(() {});
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        Text('3rd', style: body(12, FontWeight.w500, t.ink3)),
+                        const SizedBox(height: 6),
+                        TkSegmented<int>(
+                          options: const [5, 10, 15, 30, 60],
+                          value: prefs.getInt('snoozePreset3') ?? 30,
+                          labelOf: (v) => '$v min',
+                          onChanged: (v) async {
+                            await prefs.setInt('snoozePreset3', v);
+                            setState(() {});
+                          },
+                        ),
+                        Container(
+                            height: 1,
+                            color: t.line,
+                            margin: const EdgeInsets.symmetric(vertical: 16)),
                         Text('Speak title on ring', style: body(13.5, FontWeight.w600, t.ink)),
                         const SizedBox(height: 10),
                         TkSegmented<bool>(

@@ -39,6 +39,11 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    // The Reliability card sits below the Defaults card, off the initial
+    // viewport — scroll it into view (the ListView lazily builds its rows).
+    await tester.scrollUntilVisible(find.text('Notifications'), 200);
+    await tester.pumpAndSettle();
+
     // Initially denied: rows show the "Allow" button, no "Granted" chip.
     expect(find.text('Allow'), findsWidgets);
     expect(find.text('Granted'), findsNothing);
