@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/database/database.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/theme/widgets.dart';
 import '../../domain/recurrence.dart';
@@ -72,6 +73,25 @@ class ReminderDetailScreen extends ConsumerWidget {
                 style: body(14, FontWeight.w600, t.ink2))),
           data: (r) {
             if (r == null) return const Center(child: Text('Reminder not found'));
+            // The list the app already streams (providers.dart:22) — home +
+            // add/edit's pickers read the same one. reminderByIdProvider already
+            // watches it, so this is not a new read path: no new provider, no DB
+            // query, no repository call.
+            final all =
+                ref.watch(remindersStreamProvider).value ?? const <Reminder>[];
+            // Forward: the reminder X arms on dismiss (null / self / deleted →
+            // null → renders nothing, mirroring setDismissedUntil's guards,
+            // database.dart:170-175).
+            final chainTarget =
+                (r.chainedReminderId == null || r.chainedReminderId == r.id)
+                    ? null
+                    : all.where((x) => x.id == r.chainedReminderId).firstOrNull;
+            // Reverse: every watched reminder that arms THIS one on its dismiss.
+            final armedBy = [for (final x in all) if (x.chainedReminderId == r.id) x];
+            // ponytail: `.firstOrNull` (dart:collection extension) over a
+            // try/catch or `.isEmpty ? null`. A stale id simply yields null —
+            // same inert outcome as the DB's missing-target no-op, no cleanup
+            // needed.
             final now = DateTime.now();
             final checklist = checklistItems(r.checklist);
             final next5 = upcomingWithSkips(r, now, 5);
@@ -228,6 +248,47 @@ class ReminderDetailScreen extends ConsumerWidget {
                       ]),
                     ),
                   ),
+                if (chainTarget != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: TkCard(
+                      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('WHEN DISMISSED', style: body(10, FontWeight.w600, t.ink3, spacing: 1)),
+                        const SizedBox(height: 7),
+                        Row(children: [
+                          Icon(Icons.link, size: 16, color: t.ink3),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                                'Arms ${chainTarget.title} after '
+                                '${r.chainDelayMinutes ?? 5} min',
+                                style: body(14, FontWeight.w400, t.ink, height: 1.4)),
+                          ),
+                        ]),
+                      ]),
+                    ),
+                  ),
+                // ponytail: `r.chainDelayMinutes ?? 5` is the display twin of the
+                // arming default (database.dart:176). Not re-applying the
+                // `.clamp(1, 720)` — the picker only ever writes 5/10/15/30 (plan
+                // 36 step 3), so a clamp here would guard input that can't occur.
+                // Display-only: no tap, no navigation to Y.
+                if (armedBy.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                    child: Text(
+                        armedBy.length == 1
+                            ? 'Armed by ${armedBy.first.title}'
+                            : 'Armed by ${armedBy.first.title} and ${armedBy.length - 1} more',
+                        style: body(13, FontWeight.w500, t.ink3)),
+                  ),
+                // ponytail: a plain muted line, not another TkCard — this is
+                // provenance ("something else triggers me"), not config set on
+                // this screen, so it reads like "Last fired" not like NOTES.
+                // Multiple sources collapse to "X and N more"; a one-to-many
+                // chain is rare and the full roster isn't worth the vertical
+                // space.
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 10),
                   child: Row(children: [
