@@ -35,6 +35,10 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
   // The reminder's notes, resolved from the same getById as soundKey/challenge.
   // null = none or not-yet/unresolved → nothing renders (title-only screen).
   String? _notes;
+  // Flash-on-ring (accessibility): pulse the screen + camera torch while
+  // ringing. Loaded from prefs; _flashOn ping-pongs the current phase.
+  bool _flashOn = false;
+  Timer? _flashTimer;
   // The reminder's checklist items, from the same getById as notes/soundKey.
   // Display-only at ring time; check-off is the ephemeral _checked set below.
   List<String> _checklist = const [];
@@ -108,12 +112,35 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
       int p(String k, int d) => (prefs.getInt(k) ?? d).clamp(1, 720);
       setState(() => _presets =
           [p('snoozePreset1', 5), p('snoozePreset2', 10), p('snoozePreset3', 30)]);
+      if (prefs.getBool('flashOnRing') ?? false) {
+        // ~0.7Hz: a calm pulse, well under the 3Hz photosensitivity ceiling.
+        _flashTimer = Timer.periodic(const Duration(milliseconds: 700), (_) {
+          if (!mounted) return;
+          setState(() => _flashOn = !_flashOn);
+          // Best-effort torch on the same beat; native swallows "no flash unit".
+          _native.invokeMethod('setTorch', {'on': _flashOn});
+        });
+      }
+      // ponytail: 700ms is THE calibration knob for this feature — the pulse
+      // period. Its floor is set by accessibility, not taste: WCAG limits
+      // flashing to <3 per second (photosensitive-seizure safety), so never
+      // drop this below ~350ms. Slower = calmer; faster = more attention but
+      // riskier. One timer, one bool, drives screen + torch together — no
+      // second clock to keep aligned.
     });
   }
 
   @override
   void dispose() {
     _native.invokeMethod('stopAlarm');
+    _flashTimer?.cancel();
+    _native.invokeMethod('setTorch', {'on': false}); // never leave the LED lit
+    // ponytail: dispose always runs on Snooze/Dismiss/back, and it already
+    // calls stopAlarm — one more channel call here guarantees the torch is off.
+    // A stuck-on torch is the one real bug in this feature (heat + battery), so
+    // it gets an explicit off here AND a belt-and-suspenders off natively. If
+    // the OS kills the process mid-ring the camera resource is released by the
+    // system anyway, so process death needs no handling.
     _speak?.cancel();
     _tts.stop();
     _tick.cancel();
@@ -177,7 +204,8 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
       // Scroll when cramped (short screen, or the challenge input's keyboard is
       // up) so the answer field can never be clipped/occluded — the Spacers
       // still centre the content when there's room.
-      body: SafeArea(
+      body: Stack(children: [
+      SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             child: ConstrainedBox(
@@ -403,6 +431,24 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
           ),
         ),
       ),
+      // ponytail: overlay, not a background swap. Flashing the whole surface
+      // bright would wash out the light-colored title/buttons every
+      // half-second (an accessibility own-goal — unreadable at the peak). A
+      // ≤50% amber wash *over* the content keeps text readable while the
+      // *change* is what grabs the eye. `IgnorePointer` so it never eats a
+      // Snooze/Dismiss tap. Gated on `_flashTimer != null` so when the feature
+      // is off there is literally no extra widget — identical tree to today.
+      if (_flashTimer != null)
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _flashOn ? 0.5 : 0.0,
+              duration: const Duration(milliseconds: 320),
+              child: const ColoredBox(color: Color(0x80E0A43B)),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

@@ -2,6 +2,8 @@ package com.metsz007.takna
 
 import android.content.Context
 import android.content.Intent
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.media.AudioAttributes
 import android.media.Ringtone
 import android.media.RingtoneManager
@@ -102,11 +104,20 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(null)
                     }
+                    "setTorch" -> {
+                        // Blink the flashlight. setTorchMode is API 23+ and needs NO
+                        // permission. Best-effort: no flash unit / torch busy / older
+                        // OS → silently ignore; the alarm sound and screen pulse are
+                        // unaffected.
+                        setTorch(call.argument<Boolean>("on") ?: false)
+                        result.success(null)
+                    }
                     "stopAlarm" -> {
                         rampHandler.removeCallbacksAndMessages(null)
                         ringtone?.stop()
                         ringtone = null
                         vibrator?.cancel()
+                        setTorch(false) // an alarm that ends any way kills the LED
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -114,10 +125,29 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    // ponytail: one guarded helper drives the LED for the "setTorch" case AND
+    // the belt-and-suspenders off in stopAlarm/onDestroy — same ceiling, same
+    // swallow, no duplicated try/catch. firstOrNull { FLASH_INFO_AVAILABLE }
+    // picks whichever lens has an LED (usually the back) instead of assuming
+    // id "0". Recomputing the id each call is fine at ~1.4 calls/sec; caching
+    // it would be premature.
+    private fun setTorch(on: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        try {
+            val cm = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            val id = cm.cameraIdList.firstOrNull {
+                cm.getCameraCharacteristics(it)
+                    .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
+            if (id != null) cm.setTorchMode(id, on)
+        } catch (e: Exception) { /* torch unavailable — ignore */ }
+    }
+
     override fun onDestroy() {
         rampHandler.removeCallbacksAndMessages(null)
         ringtone?.stop()
         vibrator?.cancel()
+        setTorch(false)
         super.onDestroy()
     }
 }

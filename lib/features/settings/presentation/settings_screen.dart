@@ -172,6 +172,21 @@ class _SettingsState extends ConsumerState<SettingsScreen> with WidgetsBindingOb
                             setState(() {});
                           },
                         ),
+                        Container(
+                            height: 1,
+                            color: t.line,
+                            margin: const EdgeInsets.symmetric(vertical: 16)),
+                        Text('Flash on ring', style: body(13.5, FontWeight.w600, t.ink)),
+                        const SizedBox(height: 10),
+                        TkSegmented<bool>(
+                          options: const [false, true],
+                          value: prefs.getBool('flashOnRing') ?? false,
+                          labelOf: (v) => v ? 'On' : 'Off',
+                          onChanged: (v) async {
+                            await prefs.setBool('flashOnRing', v);
+                            setState(() {});
+                          },
+                        ),
                       ]),
                     ),
                   ),
