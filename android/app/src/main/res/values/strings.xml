@@ -4,4 +4,8 @@
   <string name="shortcut_new_long">New reminder</string>
   <string name="shortcut_timer_short">Timer</string>
   <string name="shortcut_timer_long">Quick timer</string>
+  <string name="widget_next_label">Next reminder</string>
+  <string name="widget_next_desc">Shows your single next upcoming reminder.</string>
+  <string name="widget_today_label">Today\'s list</string>
+  <string name="widget_today_desc">Shows up to 4 of today\'s remaining reminders.</string>
 </resources>

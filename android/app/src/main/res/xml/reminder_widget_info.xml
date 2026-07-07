@@ -4,5 +4,7 @@
     android:minHeight="70dp"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/reminder_widget"
+    android:description="@string/widget_next_desc"
+    android:previewLayout="@layout/reminder_widget"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen" />
