@@ -233,16 +233,16 @@ paths unchanged), notifications, the widget snapshot (`pushNextReminder` gets
   defaults to `false`), `scheduler_test` unchanged in behavior (its reminders
   are non-templates), `backup_test` round-trips the new field and restores a
   pre-v11 backup via the injected default.
-- [ ] Manual (device/emulator): create a reminder, toggle **Save as template**,
+- [x] Manual (device/emulator): create a reminder, toggle **Save as template**,
       Save → it does **not** appear on home and never rings. Settings →
       **Templates** lists it. Tap it → the add form opens pre-filled as a *new*
       reminder (new-reminder header, template toggle OFF) → change the title →
       Save → home shows the new reminder (and it schedules); the template is
       still in the Templates list, unchanged.
-- [ ] Manual: from Templates, edit the template (change its title) → Save → still
+- [x] Manual: from Templates, edit the template (change its title) → Save → still
       a template, still hidden from home. Delete it from the edit screen → it
       leaves the Templates list.
-- [ ] Manual: export a backup with a template present, wipe, import → the
+- [x] Manual: export a backup with a template present, wipe, import → the
       template is restored (proves `watchAll()`/export still carries templates).
 
 ## Out of scope
