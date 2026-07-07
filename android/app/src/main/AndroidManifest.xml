@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <!-- ponytail: normal permission, declare-only — no runtime request, no
+         onboarding step. Without it `Vibrator` no-ops silently. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application
         android:label="Takna"
         android:name="${applicationName}"

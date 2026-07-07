@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/database/database.dart';
 import '../../../../core/notifications/sounds.dart';
+import '../../../../core/notifications/vibrations.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/theme/widgets.dart';
 import '../../domain/recurrence.dart';
@@ -51,6 +52,8 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
   String? _challenge;
   // null = System default; a catalog key (see sounds.dart) names a bundled tone.
   String? _soundKey;
+  // null = Default buzz; a catalog key (see vibrations.dart) names a pattern.
+  String? _vibeKey;
   // 0 = off; N = re-ring every N minutes after fire time until dismissed.
   int _nag = 0;
   // How many times to re-ring before giving up (see nag card picker: 2/4/8).
@@ -144,6 +147,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
     _isAlarm = r.isAlarm;
     _challenge = r.challenge;
     _soundKey = r.soundKey;
+    _vibeKey = r.vibeKey;
     _nag = r.nagMinutes;
     _nagCount = r.nagCount ?? 8;
     _headsUp = r.headsUpMinutes ?? 0;
@@ -203,6 +207,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       isAlarm: _isAlarm,
       challenge: _challenge,
       soundKey: _soundKey,
+      vibeKey: _vibeKey,
       nagMinutes: _nag,
       nagCount: _nagCount,
       isTemplate: _isTemplate,
@@ -641,6 +646,28 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                       value: _soundKey,
                       labelOf: soundLabelFor,
                       onChanged: (v) => setState(() => _soundKey = v),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 11),
+                // ponytail: shown for both alert styles (unlike the dismiss-challenge
+                // card, which is `if (_isAlarm)`-gated). Notification mode ignores
+                // vibeKey today (Out of scope), but hiding the control would just
+                // confuse — the setting is harmless and forward-compatible when
+                // notification-mode vibration lands.
+                TkCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Icon(Icons.vibration, size: 20, color: t.ic1),
+                      const SizedBox(width: 13),
+                      Text('Vibration', style: body(14, FontWeight.w600, t.ink)),
+                    ]),
+                    const SizedBox(height: 12),
+                    TkSegmented<String?>(
+                      options: const [null, 'gentle', 'strong', 'none'],
+                      value: _vibeKey,
+                      labelOf: vibeLabelFor,
+                      onChanged: (v) => setState(() => _vibeKey = v),
                     ),
                   ]),
                 ),

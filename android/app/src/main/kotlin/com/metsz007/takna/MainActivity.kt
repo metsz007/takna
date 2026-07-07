@@ -1,5 +1,6 @@
 package com.metsz007.takna
 
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.Ringtone
@@ -7,6 +8,8 @@ import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -25,6 +28,7 @@ private const val RAMP_STEP_MS = 3_000L    // step cadence (~15 steps)
 
 class MainActivity : FlutterActivity() {
     private var ringtone: Ringtone? = null
+    private var vibrator: Vibrator? = null
     private val rampHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -72,12 +76,37 @@ class MainActivity : FlutterActivity() {
                                 }, RAMP_STEP_MS * i)
                             }
                         }
+                        // ponytail: THE vibration calibration knob — timings in ms, [wait, buzz,
+                        // wait, buzz, …]. null/'default'/unknown → the standard buzz. Tune these
+                        // arrays, nothing else. 'none' → empty array → no vibration (the opt-out).
+                        // To restore the pre-plan-34 no-buzz default, make the null branch emptyPattern.
+                        val vibe = call.argument<String>("vibe")
+                        val pattern = when (vibe) {
+                            "none"   -> longArrayOf()
+                            "gentle" -> longArrayOf(0, 250, 900)
+                            "strong" -> longArrayOf(0, 700, 300)
+                            else     -> longArrayOf(0, 500, 500)   // null/default/unknown
+                        }
+                        vibrator?.cancel()
+                        if (pattern.isNotEmpty()) {
+                            // ponytail: plain `VIBRATOR_SERVICE`, not the API-31 `VibratorManager`.
+                            // The deprecated getter still works on all supported levels; upgrade to
+                            // VibratorManager only if a lint/target-SDK bump forces it. Ceiling: one
+                            // deprecation warning, behavior identical.
+                            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0)) // repeat at index 0
+                            } else {
+                                @Suppress("DEPRECATION") vibrator?.vibrate(pattern, 0)
+                            }
+                        }
                         result.success(null)
                     }
                     "stopAlarm" -> {
                         rampHandler.removeCallbacksAndMessages(null)
                         ringtone?.stop()
                         ringtone = null
+                        vibrator?.cancel()
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -88,6 +117,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         rampHandler.removeCallbacksAndMessages(null)
         ringtone?.stop()
+        vibrator?.cancel()
         super.onDestroy()
     }
 }

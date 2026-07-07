@@ -37,6 +37,11 @@ class Reminders extends Table {
   // null = System default (unchanged channel/native behavior); a non-null key
   // names one lib/core/notifications/sounds.dart catalog entry. Never derived.
   TextColumn get soundKey => text().nullable()();
+  // null = Default (standard repeating buzz); 'gentle'/'strong'/'none' name a
+  // vibrations.dart catalog entry. Ring-screen-only — the scheduler and the
+  // notification path ignore it (vibration rides native playAlarm, not the
+  // channel). Never derived.
+  TextColumn get vibeKey => text().nullable()();
   // 0 = off; N = after firing, re-ring every N minutes until dismissed. The
   // nag fire times are never stored — recomputed each reconcile.
   IntColumn get nagMinutes => integer().withDefault(const Constant(0))();
@@ -100,7 +105,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -122,6 +127,7 @@ class AppDatabase extends _$AppDatabase {
           if (from < 13) await m.addColumn(reminders, reminders.isTemplate);
           if (from < 14) await m.addColumn(reminders, reminders.nagCount);
           if (from < 15) await m.addColumn(reminders, reminders.checklist);
+          if (from < 16) await m.addColumn(reminders, reminders.vibeKey);
           // ponytail: one text column, newline-delimited — not a child table
           // and not JSON. Ceiling: if an item ever needs its own fields (a
           // per-item due time, a stored done-flag), promote to a child table

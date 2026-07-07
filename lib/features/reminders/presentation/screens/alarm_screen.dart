@@ -73,7 +73,10 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     // sound null (default alarm) and _challenge null → no gate (fail open
     // toward being able to dismiss, never toward trapping).
     ref.read(reminderRepositoryProvider).getById(p.reminderId).then((r) {
-      _native.invokeMethod('playAlarm', {'sound': r?.soundKey});
+      // ponytail: same row, same await, same invoke — free. `stopAlarm` already
+      // fires in `dispose` and now also cancels the vibrator natively; nothing
+      // to add on the Dart side. Null vibeKey → the native Default buzz.
+      _native.invokeMethod('playAlarm', {'sound': r?.soundKey, 'vibe': r?.vibeKey});
       // ponytail: same row, same await, same setState — reading `r?.notes` here
       // is free. A second getById would be a redundant read and would violate
       // the "one read path" instruction.

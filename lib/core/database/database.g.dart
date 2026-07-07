@@ -199,6 +199,17 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _vibeKeyMeta = const VerificationMeta(
+    'vibeKey',
+  );
+  @override
+  late final GeneratedColumn<String> vibeKey = GeneratedColumn<String>(
+    'vibe_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _nagMinutesMeta = const VerificationMeta(
     'nagMinutes',
   );
@@ -301,6 +312,7 @@ class $RemindersTable extends Reminders
     tag,
     challenge,
     soundKey,
+    vibeKey,
     nagMinutes,
     nagCount,
     headsUpMinutes,
@@ -446,6 +458,12 @@ class $RemindersTable extends Reminders
         soundKey.isAcceptableOrUnknown(data['sound_key']!, _soundKeyMeta),
       );
     }
+    if (data.containsKey('vibe_key')) {
+      context.handle(
+        _vibeKeyMeta,
+        vibeKey.isAcceptableOrUnknown(data['vibe_key']!, _vibeKeyMeta),
+      );
+    }
     if (data.containsKey('nag_minutes')) {
       context.handle(
         _nagMinutesMeta,
@@ -575,6 +593,10 @@ class $RemindersTable extends Reminders
         DriftSqlType.string,
         data['${effectivePrefix}sound_key'],
       ),
+      vibeKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vibe_key'],
+      ),
       nagMinutes: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}nag_minutes'],
@@ -630,6 +652,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final String? tag;
   final String? challenge;
   final String? soundKey;
+  final String? vibeKey;
   final int nagMinutes;
   final int? nagCount;
   final int? headsUpMinutes;
@@ -655,6 +678,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     this.tag,
     this.challenge,
     this.soundKey,
+    this.vibeKey,
     required this.nagMinutes,
     this.nagCount,
     this.headsUpMinutes,
@@ -700,6 +724,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     }
     if (!nullToAbsent || soundKey != null) {
       map['sound_key'] = Variable<String>(soundKey);
+    }
+    if (!nullToAbsent || vibeKey != null) {
+      map['vibe_key'] = Variable<String>(vibeKey);
     }
     map['nag_minutes'] = Variable<int>(nagMinutes);
     if (!nullToAbsent || nagCount != null) {
@@ -752,6 +779,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       soundKey: soundKey == null && nullToAbsent
           ? const Value.absent()
           : Value(soundKey),
+      vibeKey: vibeKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vibeKey),
       nagMinutes: Value(nagMinutes),
       nagCount: nagCount == null && nullToAbsent
           ? const Value.absent()
@@ -791,6 +821,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       tag: serializer.fromJson<String?>(json['tag']),
       challenge: serializer.fromJson<String?>(json['challenge']),
       soundKey: serializer.fromJson<String?>(json['soundKey']),
+      vibeKey: serializer.fromJson<String?>(json['vibeKey']),
       nagMinutes: serializer.fromJson<int>(json['nagMinutes']),
       nagCount: serializer.fromJson<int?>(json['nagCount']),
       headsUpMinutes: serializer.fromJson<int?>(json['headsUpMinutes']),
@@ -821,6 +852,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'tag': serializer.toJson<String?>(tag),
       'challenge': serializer.toJson<String?>(challenge),
       'soundKey': serializer.toJson<String?>(soundKey),
+      'vibeKey': serializer.toJson<String?>(vibeKey),
       'nagMinutes': serializer.toJson<int>(nagMinutes),
       'nagCount': serializer.toJson<int?>(nagCount),
       'headsUpMinutes': serializer.toJson<int?>(headsUpMinutes),
@@ -849,6 +881,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     Value<String?> tag = const Value.absent(),
     Value<String?> challenge = const Value.absent(),
     Value<String?> soundKey = const Value.absent(),
+    Value<String?> vibeKey = const Value.absent(),
     int? nagMinutes,
     Value<int?> nagCount = const Value.absent(),
     Value<int?> headsUpMinutes = const Value.absent(),
@@ -874,6 +907,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     tag: tag.present ? tag.value : this.tag,
     challenge: challenge.present ? challenge.value : this.challenge,
     soundKey: soundKey.present ? soundKey.value : this.soundKey,
+    vibeKey: vibeKey.present ? vibeKey.value : this.vibeKey,
     nagMinutes: nagMinutes ?? this.nagMinutes,
     nagCount: nagCount.present ? nagCount.value : this.nagCount,
     headsUpMinutes: headsUpMinutes.present
@@ -919,6 +953,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       tag: data.tag.present ? data.tag.value : this.tag,
       challenge: data.challenge.present ? data.challenge.value : this.challenge,
       soundKey: data.soundKey.present ? data.soundKey.value : this.soundKey,
+      vibeKey: data.vibeKey.present ? data.vibeKey.value : this.vibeKey,
       nagMinutes: data.nagMinutes.present
           ? data.nagMinutes.value
           : this.nagMinutes,
@@ -957,6 +992,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('tag: $tag, ')
           ..write('challenge: $challenge, ')
           ..write('soundKey: $soundKey, ')
+          ..write('vibeKey: $vibeKey, ')
           ..write('nagMinutes: $nagMinutes, ')
           ..write('nagCount: $nagCount, ')
           ..write('headsUpMinutes: $headsUpMinutes, ')
@@ -987,6 +1023,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     tag,
     challenge,
     soundKey,
+    vibeKey,
     nagMinutes,
     nagCount,
     headsUpMinutes,
@@ -1016,6 +1053,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.tag == this.tag &&
           other.challenge == this.challenge &&
           other.soundKey == this.soundKey &&
+          other.vibeKey == this.vibeKey &&
           other.nagMinutes == this.nagMinutes &&
           other.nagCount == this.nagCount &&
           other.headsUpMinutes == this.headsUpMinutes &&
@@ -1043,6 +1081,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<String?> tag;
   final Value<String?> challenge;
   final Value<String?> soundKey;
+  final Value<String?> vibeKey;
   final Value<int> nagMinutes;
   final Value<int?> nagCount;
   final Value<int?> headsUpMinutes;
@@ -1069,6 +1108,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.tag = const Value.absent(),
     this.challenge = const Value.absent(),
     this.soundKey = const Value.absent(),
+    this.vibeKey = const Value.absent(),
     this.nagMinutes = const Value.absent(),
     this.nagCount = const Value.absent(),
     this.headsUpMinutes = const Value.absent(),
@@ -1096,6 +1136,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.tag = const Value.absent(),
     this.challenge = const Value.absent(),
     this.soundKey = const Value.absent(),
+    this.vibeKey = const Value.absent(),
     this.nagMinutes = const Value.absent(),
     this.nagCount = const Value.absent(),
     this.headsUpMinutes = const Value.absent(),
@@ -1128,6 +1169,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<String>? tag,
     Expression<String>? challenge,
     Expression<String>? soundKey,
+    Expression<String>? vibeKey,
     Expression<int>? nagMinutes,
     Expression<int>? nagCount,
     Expression<int>? headsUpMinutes,
@@ -1155,6 +1197,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (tag != null) 'tag': tag,
       if (challenge != null) 'challenge': challenge,
       if (soundKey != null) 'sound_key': soundKey,
+      if (vibeKey != null) 'vibe_key': vibeKey,
       if (nagMinutes != null) 'nag_minutes': nagMinutes,
       if (nagCount != null) 'nag_count': nagCount,
       if (headsUpMinutes != null) 'heads_up_minutes': headsUpMinutes,
@@ -1184,6 +1227,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<String?>? tag,
     Value<String?>? challenge,
     Value<String?>? soundKey,
+    Value<String?>? vibeKey,
     Value<int>? nagMinutes,
     Value<int?>? nagCount,
     Value<int?>? headsUpMinutes,
@@ -1211,6 +1255,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       tag: tag ?? this.tag,
       challenge: challenge ?? this.challenge,
       soundKey: soundKey ?? this.soundKey,
+      vibeKey: vibeKey ?? this.vibeKey,
       nagMinutes: nagMinutes ?? this.nagMinutes,
       nagCount: nagCount ?? this.nagCount,
       headsUpMinutes: headsUpMinutes ?? this.headsUpMinutes,
@@ -1276,6 +1321,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (soundKey.present) {
       map['sound_key'] = Variable<String>(soundKey.value);
     }
+    if (vibeKey.present) {
+      map['vibe_key'] = Variable<String>(vibeKey.value);
+    }
     if (nagMinutes.present) {
       map['nag_minutes'] = Variable<int>(nagMinutes.value);
     }
@@ -1323,6 +1371,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('tag: $tag, ')
           ..write('challenge: $challenge, ')
           ..write('soundKey: $soundKey, ')
+          ..write('vibeKey: $vibeKey, ')
           ..write('nagMinutes: $nagMinutes, ')
           ..write('nagCount: $nagCount, ')
           ..write('headsUpMinutes: $headsUpMinutes, ')
@@ -1922,6 +1971,7 @@ typedef $$RemindersTableCreateCompanionBuilder =
       Value<String?> tag,
       Value<String?> challenge,
       Value<String?> soundKey,
+      Value<String?> vibeKey,
       Value<int> nagMinutes,
       Value<int?> nagCount,
       Value<int?> headsUpMinutes,
@@ -1950,6 +2000,7 @@ typedef $$RemindersTableUpdateCompanionBuilder =
       Value<String?> tag,
       Value<String?> challenge,
       Value<String?> soundKey,
+      Value<String?> vibeKey,
       Value<int> nagMinutes,
       Value<int?> nagCount,
       Value<int?> headsUpMinutes,
@@ -2051,6 +2102,11 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<String> get soundKey => $composableBuilder(
     column: $table.soundKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vibeKey => $composableBuilder(
+    column: $table.vibeKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2184,6 +2240,11 @@ class $$RemindersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get vibeKey => $composableBuilder(
+    column: $table.vibeKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get nagMinutes => $composableBuilder(
     column: $table.nagMinutes,
     builder: (column) => ColumnOrderings(column),
@@ -2294,6 +2355,9 @@ class $$RemindersTableAnnotationComposer
   GeneratedColumn<String> get soundKey =>
       $composableBuilder(column: $table.soundKey, builder: (column) => column);
 
+  GeneratedColumn<String> get vibeKey =>
+      $composableBuilder(column: $table.vibeKey, builder: (column) => column);
+
   GeneratedColumn<int> get nagMinutes => $composableBuilder(
     column: $table.nagMinutes,
     builder: (column) => column,
@@ -2369,6 +2433,7 @@ class $$RemindersTableTableManager
                 Value<String?> tag = const Value.absent(),
                 Value<String?> challenge = const Value.absent(),
                 Value<String?> soundKey = const Value.absent(),
+                Value<String?> vibeKey = const Value.absent(),
                 Value<int> nagMinutes = const Value.absent(),
                 Value<int?> nagCount = const Value.absent(),
                 Value<int?> headsUpMinutes = const Value.absent(),
@@ -2395,6 +2460,7 @@ class $$RemindersTableTableManager
                 tag: tag,
                 challenge: challenge,
                 soundKey: soundKey,
+                vibeKey: vibeKey,
                 nagMinutes: nagMinutes,
                 nagCount: nagCount,
                 headsUpMinutes: headsUpMinutes,
@@ -2423,6 +2489,7 @@ class $$RemindersTableTableManager
                 Value<String?> tag = const Value.absent(),
                 Value<String?> challenge = const Value.absent(),
                 Value<String?> soundKey = const Value.absent(),
+                Value<String?> vibeKey = const Value.absent(),
                 Value<int> nagMinutes = const Value.absent(),
                 Value<int?> nagCount = const Value.absent(),
                 Value<int?> headsUpMinutes = const Value.absent(),
@@ -2449,6 +2516,7 @@ class $$RemindersTableTableManager
                 tag: tag,
                 challenge: challenge,
                 soundKey: soundKey,
+                vibeKey: vibeKey,
                 nagMinutes: nagMinutes,
                 nagCount: nagCount,
                 headsUpMinutes: headsUpMinutes,
