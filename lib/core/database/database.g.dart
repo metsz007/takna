@@ -36,6 +36,17 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _checklistMeta = const VerificationMeta(
+    'checklist',
+  );
+  @override
+  late final GeneratedColumn<String> checklist = GeneratedColumn<String>(
+    'checklist',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _startDateTimeMeta = const VerificationMeta(
     'startDateTime',
   );
@@ -276,6 +287,7 @@ class $RemindersTable extends Reminders
     id,
     title,
     notes,
+    checklist,
     startDateTime,
     timeZone,
     rruleString,
@@ -326,6 +338,12 @@ class $RemindersTable extends Reminders
       context.handle(
         _notesMeta,
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('checklist')) {
+      context.handle(
+        _checklistMeta,
+        checklist.isAcceptableOrUnknown(data['checklist']!, _checklistMeta),
       );
     }
     if (data.containsKey('start_date_time')) {
@@ -501,6 +519,10 @@ class $RemindersTable extends Reminders
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      checklist: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}checklist'],
+      ),
       startDateTime: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}start_date_time'],
@@ -594,6 +616,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final String id;
   final String title;
   final String? notes;
+  final String? checklist;
   final DateTime startDateTime;
   final String timeZone;
   final String? rruleString;
@@ -618,6 +641,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     required this.id,
     required this.title,
     this.notes,
+    this.checklist,
     required this.startDateTime,
     required this.timeZone,
     this.rruleString,
@@ -646,6 +670,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     map['title'] = Variable<String>(title);
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || checklist != null) {
+      map['checklist'] = Variable<String>(checklist);
     }
     map['start_date_time'] = Variable<DateTime>(startDateTime);
     map['time_zone'] = Variable<String>(timeZone);
@@ -697,6 +724,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      checklist: checklist == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checklist),
       startDateTime: Value(startDateTime),
       timeZone: Value(timeZone),
       rruleString: rruleString == null && nullToAbsent
@@ -747,6 +777,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       notes: serializer.fromJson<String?>(json['notes']),
+      checklist: serializer.fromJson<String?>(json['checklist']),
       startDateTime: serializer.fromJson<DateTime>(json['startDateTime']),
       timeZone: serializer.fromJson<String>(json['timeZone']),
       rruleString: serializer.fromJson<String?>(json['rruleString']),
@@ -776,6 +807,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
       'notes': serializer.toJson<String?>(notes),
+      'checklist': serializer.toJson<String?>(checklist),
       'startDateTime': serializer.toJson<DateTime>(startDateTime),
       'timeZone': serializer.toJson<String>(timeZone),
       'rruleString': serializer.toJson<String?>(rruleString),
@@ -803,6 +835,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     String? id,
     String? title,
     Value<String?> notes = const Value.absent(),
+    Value<String?> checklist = const Value.absent(),
     DateTime? startDateTime,
     String? timeZone,
     Value<String?> rruleString = const Value.absent(),
@@ -827,6 +860,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     id: id ?? this.id,
     title: title ?? this.title,
     notes: notes.present ? notes.value : this.notes,
+    checklist: checklist.present ? checklist.value : this.checklist,
     startDateTime: startDateTime ?? this.startDateTime,
     timeZone: timeZone ?? this.timeZone,
     rruleString: rruleString.present ? rruleString.value : this.rruleString,
@@ -857,6 +891,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
       notes: data.notes.present ? data.notes.value : this.notes,
+      checklist: data.checklist.present ? data.checklist.value : this.checklist,
       startDateTime: data.startDateTime.present
           ? data.startDateTime.value
           : this.startDateTime,
@@ -908,6 +943,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
+          ..write('checklist: $checklist, ')
           ..write('startDateTime: $startDateTime, ')
           ..write('timeZone: $timeZone, ')
           ..write('rruleString: $rruleString, ')
@@ -937,6 +973,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     id,
     title,
     notes,
+    checklist,
     startDateTime,
     timeZone,
     rruleString,
@@ -965,6 +1002,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.id == this.id &&
           other.title == this.title &&
           other.notes == this.notes &&
+          other.checklist == this.checklist &&
           other.startDateTime == this.startDateTime &&
           other.timeZone == this.timeZone &&
           other.rruleString == this.rruleString &&
@@ -991,6 +1029,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<String> id;
   final Value<String> title;
   final Value<String?> notes;
+  final Value<String?> checklist;
   final Value<DateTime> startDateTime;
   final Value<String> timeZone;
   final Value<String?> rruleString;
@@ -1016,6 +1055,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.notes = const Value.absent(),
+    this.checklist = const Value.absent(),
     this.startDateTime = const Value.absent(),
     this.timeZone = const Value.absent(),
     this.rruleString = const Value.absent(),
@@ -1042,6 +1082,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     required String id,
     required String title,
     this.notes = const Value.absent(),
+    this.checklist = const Value.absent(),
     required DateTime startDateTime,
     required String timeZone,
     this.rruleString = const Value.absent(),
@@ -1073,6 +1114,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<String>? id,
     Expression<String>? title,
     Expression<String>? notes,
+    Expression<String>? checklist,
     Expression<DateTime>? startDateTime,
     Expression<String>? timeZone,
     Expression<String>? rruleString,
@@ -1099,6 +1141,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (notes != null) 'notes': notes,
+      if (checklist != null) 'checklist': checklist,
       if (startDateTime != null) 'start_date_time': startDateTime,
       if (timeZone != null) 'time_zone': timeZone,
       if (rruleString != null) 'rrule_string': rruleString,
@@ -1127,6 +1170,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<String>? id,
     Value<String>? title,
     Value<String?>? notes,
+    Value<String?>? checklist,
     Value<DateTime>? startDateTime,
     Value<String>? timeZone,
     Value<String?>? rruleString,
@@ -1153,6 +1197,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       id: id ?? this.id,
       title: title ?? this.title,
       notes: notes ?? this.notes,
+      checklist: checklist ?? this.checklist,
       startDateTime: startDateTime ?? this.startDateTime,
       timeZone: timeZone ?? this.timeZone,
       rruleString: rruleString ?? this.rruleString,
@@ -1188,6 +1233,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
+    }
+    if (checklist.present) {
+      map['checklist'] = Variable<String>(checklist.value);
     }
     if (startDateTime.present) {
       map['start_date_time'] = Variable<DateTime>(startDateTime.value);
@@ -1261,6 +1309,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
+          ..write('checklist: $checklist, ')
           ..write('startDateTime: $startDateTime, ')
           ..write('timeZone: $timeZone, ')
           ..write('rruleString: $rruleString, ')
@@ -1859,6 +1908,7 @@ typedef $$RemindersTableCreateCompanionBuilder =
       required String id,
       required String title,
       Value<String?> notes,
+      Value<String?> checklist,
       required DateTime startDateTime,
       required String timeZone,
       Value<String?> rruleString,
@@ -1886,6 +1936,7 @@ typedef $$RemindersTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> title,
       Value<String?> notes,
+      Value<String?> checklist,
       Value<DateTime> startDateTime,
       Value<String> timeZone,
       Value<String?> rruleString,
@@ -1930,6 +1981,11 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get checklist => $composableBuilder(
+    column: $table.checklist,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2058,6 +2114,11 @@ class $$RemindersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get checklist => $composableBuilder(
+    column: $table.checklist,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get startDateTime => $composableBuilder(
     column: $table.startDateTime,
     builder: (column) => ColumnOrderings(column),
@@ -2177,6 +2238,9 @@ class $$RemindersTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get checklist =>
+      $composableBuilder(column: $table.checklist, builder: (column) => column);
+
   GeneratedColumn<DateTime> get startDateTime => $composableBuilder(
     column: $table.startDateTime,
     builder: (column) => column,
@@ -2291,6 +2355,7 @@ class $$RemindersTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> checklist = const Value.absent(),
                 Value<DateTime> startDateTime = const Value.absent(),
                 Value<String> timeZone = const Value.absent(),
                 Value<String?> rruleString = const Value.absent(),
@@ -2316,6 +2381,7 @@ class $$RemindersTableTableManager
                 id: id,
                 title: title,
                 notes: notes,
+                checklist: checklist,
                 startDateTime: startDateTime,
                 timeZone: timeZone,
                 rruleString: rruleString,
@@ -2343,6 +2409,7 @@ class $$RemindersTableTableManager
                 required String id,
                 required String title,
                 Value<String?> notes = const Value.absent(),
+                Value<String?> checklist = const Value.absent(),
                 required DateTime startDateTime,
                 required String timeZone,
                 Value<String?> rruleString = const Value.absent(),
@@ -2368,6 +2435,7 @@ class $$RemindersTableTableManager
                 id: id,
                 title: title,
                 notes: notes,
+                checklist: checklist,
                 startDateTime: startDateTime,
                 timeZone: timeZone,
                 rruleString: rruleString,

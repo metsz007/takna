@@ -36,6 +36,7 @@ class AddEditReminderScreen extends ConsumerStatefulWidget {
 class _AddEditState extends ConsumerState<AddEditReminderScreen> {
   final _title = TextEditingController();
   final _notes = TextEditingController();
+  final _checklist = TextEditingController();
   final _tag = TextEditingController();
   DateTime _date = DateTime.now().add(const Duration(hours: 1));
   String? _rrule;
@@ -127,6 +128,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
   void _fillFrom(Reminder r, {required bool asCopy}) {
     _title.text = r.title;
     _notes.text = r.notes ?? '';
+    _checklist.text = r.checklist ?? '';
     _tag.text = r.tag ?? '';
     _date = r.startDateTime;
     if (r.rruleString == null) {
@@ -188,6 +190,8 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       id: widget.reminderId ?? const Uuid().v4(),
       title: _title.text.trim(),
       notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+      checklist:
+          _checklist.text.trim().isEmpty ? null : _checklist.text.trim(),
       startDateTime: _date,
       timeZone: tz.local.name,
       rruleString: rrule,
@@ -308,6 +312,22 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                   style: body(14, FontWeight.w400, t.ink2, height: 1.5),
                   decoration: InputDecoration(
                     hintText: 'Add notes (optional)',
+                    hintStyle: body(14, FontWeight.w400, t.ink3),
+                    border: InputBorder.none,
+                  ),
+                ),
+                // ponytail: a plain multi-line textarea, not a per-row add/
+                // remove editor with reorder handles. One-item-per-line is the
+                // classic lazy checklist input; the items render *as* a
+                // checklist on detail + ring. Add a structured editor only if
+                // users ask for reordering or inline delete.
+                TextField(
+                  controller: _checklist,
+                  maxLines: null,
+                  keyboardType: TextInputType.multiline,
+                  style: body(14, FontWeight.w400, t.ink2, height: 1.5),
+                  decoration: InputDecoration(
+                    hintText: 'Checklist — one item per line (optional)',
                     hintStyle: body(14, FontWeight.w400, t.ink3),
                     border: InputBorder.none,
                   ),

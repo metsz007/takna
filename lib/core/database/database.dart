@@ -7,6 +7,10 @@ class Reminders extends Table {
   TextColumn get id => text()();
   TextColumn get title => text()();
   TextColumn get notes => text().nullable()();
+  // Optional sub-items, one per line (newline-delimited free text). Split for
+  // display via checklistItems(); a memory aid shown on detail + ring, never
+  // derived, scheduler ignores it (like `tag`). Null = no checklist.
+  TextColumn get checklist => text().nullable()();
   DateTimeColumn get startDateTime => dateTime()();
   TextColumn get timeZone => text()();
   TextColumn get rruleString => text().nullable()();
@@ -96,7 +100,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -117,6 +121,11 @@ class AppDatabase extends _$AppDatabase {
           if (from < 12) await m.addColumn(reminders, reminders.headsUpMinutes);
           if (from < 13) await m.addColumn(reminders, reminders.isTemplate);
           if (from < 14) await m.addColumn(reminders, reminders.nagCount);
+          if (from < 15) await m.addColumn(reminders, reminders.checklist);
+          // ponytail: one text column, newline-delimited — not a child table
+          // and not JSON. Ceiling: if an item ever needs its own fields (a
+          // per-item due time, a stored done-flag), promote to a child table
+          // then. Single-line strings don't earn that today.
         },
       );
 

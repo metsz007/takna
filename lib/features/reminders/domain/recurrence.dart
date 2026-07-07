@@ -25,6 +25,17 @@ Map<int, int> decodeMoves(String? raw) => raw == null
 String encodeMoves(Map<int, int> moves) =>
     jsonEncode([for (final e in moves.entries) [e.key, e.value]]);
 
+/// The checklist stored one item per line, split for display. Surrounding
+/// whitespace and blank lines are dropped. Null/empty → no items.
+List<String> checklistItems(String? raw) => (raw ?? '')
+    .split('\n')
+    .map((s) => s.trim())
+    .where((s) => s.isNotEmpty)
+    .toList();
+// ponytail: no encode side — the raw controller text IS the stored form (see
+// add/edit save). A newline can't occur inside a single-line item, so split is
+// lossless; no JSON, no escaping.
+
 /// Expands a reminder into its next [count] occurrence times (local wall
 /// time), starting strictly after [after]. One-time reminders yield their
 /// startDateTime if it's still in the future.

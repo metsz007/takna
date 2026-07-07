@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/theme/theme.dart';
 import '../../domain/challenge.dart';
+import '../../domain/recurrence.dart';
 import '../providers.dart';
 
 /// Full-screen ringing UI, launched over the lock screen by the
@@ -34,6 +35,12 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
   // The reminder's notes, resolved from the same getById as soundKey/challenge.
   // null = none or not-yet/unresolved → nothing renders (title-only screen).
   String? _notes;
+  // The reminder's checklist items, from the same getById as notes/soundKey.
+  // Display-only at ring time; check-off is the ephemeral _checked set below.
+  List<String> _checklist = const [];
+  // Which items the user has ticked this ring only — never persisted. A new
+  // occurrence (or a re-ring after snooze) starts fresh, unticked.
+  final _checked = <int>{};
   // Non-null once Dismiss is tapped on a challenge reminder: the problem the
   // user must solve. Snooze is never gated by this.
   Challenge? _pending;
@@ -74,6 +81,7 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
         setState(() {
           _challenge = r?.challenge;
           _notes = r?.notes;
+          _checklist = checklistItems(r?.checklist);
         });
       }
     });
@@ -205,6 +213,40 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                   style: body(15, FontWeight.w400, heroSub, height: 1.4)),
+            ],
+            // ponytail: check-off is ephemeral — a local Set that dies with the
+            // screen, NOT a per-occurrence store. A recurring "take meds"
+            // checklist *should* start unticked every fire, so persisting adds a
+            // column/occurrence-key and cross-isolate write for zero benefit.
+            // Ceiling: if a user genuinely needs ticks to survive snooze/dismiss
+            // within one occurrence, add a per-fire store then.
+            if (_checklist.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              for (var i = 0; i < _checklist.length; i++)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() =>
+                      _checked.contains(i) ? _checked.remove(i) : _checked.add(i)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(
+                          _checked.contains(i)
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
+                          size: 18, color: heroSub),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(_checklist[i],
+                            textAlign: TextAlign.center,
+                            style: body(15, FontWeight.w400, heroSub, height: 1.3).copyWith(
+                                decoration: _checked.contains(i)
+                                    ? TextDecoration.lineThrough
+                                    : null)),
+                      ),
+                    ]),
+                  ),
+                ),
             ],
             const SizedBox(height: 18),
             Row(

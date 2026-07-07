@@ -73,6 +73,7 @@ class ReminderDetailScreen extends ConsumerWidget {
           data: (r) {
             if (r == null) return const Center(child: Text('Reminder not found'));
             final now = DateTime.now();
+            final checklist = checklistItems(r.checklist);
             final next5 = upcomingWithSkips(r, now, 5);
             // Occurrence list below stays pure RRULE; the hero uses the
             // snooze-aware effective next fire.
@@ -200,6 +201,30 @@ class ReminderDetailScreen extends ConsumerWidget {
                         Text('NOTES', style: body(10, FontWeight.w600, t.ink3, spacing: 1)),
                         const SizedBox(height: 7),
                         Text(r.notes!, style: body(14, FontWeight.w400, t.ink, height: 1.55)),
+                      ]),
+                    ),
+                  ),
+                // ponytail: detail is a read-only preview — the icons are
+                // static, no toggle. The check-off interaction lives only where
+                // it's actionable (the ring).
+                if (checklist.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: TkCard(
+                      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('CHECKLIST', style: body(10, FontWeight.w600, t.ink3, spacing: 1)),
+                        const SizedBox(height: 10),
+                        for (final item in checklist)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Icon(Icons.check_circle_outline, size: 17, color: t.ink3),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(item,
+                                  style: body(14, FontWeight.w400, t.ink, height: 1.4))),
+                            ]),
+                          ),
                       ]),
                     ),
                   ),
