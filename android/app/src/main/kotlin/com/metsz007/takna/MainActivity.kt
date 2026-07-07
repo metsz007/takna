@@ -33,8 +33,29 @@ class MainActivity : FlutterActivity() {
     private var vibrator: Vibrator? = null
     private val rampHandler = Handler(Looper.getMainLooper())
 
+    // ponytail: reuse the established channel idiom (takna/settings above);
+    // no new plugin, no ShortcutManagerCompat, no dynamic shortcuts — static
+    // XML covers two fixed entries, which is all this feature is.
+    private var shortcutChannel: MethodChannel? = null
+    private var pendingShortcut: String? = null
+
+    private fun shortcutIdFrom(intent: Intent?): String? = when (intent?.action) {
+        "com.metsz007.takna.NEW_REMINDER" -> "new_reminder"
+        "com.metsz007.takna.QUICK_TIMER" -> "quick_timer"
+        else -> null
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        pendingShortcut = shortcutIdFrom(intent)
+        shortcutChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger, "takna/shortcuts")
+        shortcutChannel!!.setMethodCallHandler { call, result ->
+            if (call.method == "consumeLaunch") {
+                result.success(pendingShortcut)   // cold-start hand-off
+                pendingShortcut = null
+            } else result.notImplemented()
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "takna/settings")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -141,6 +162,14 @@ class MainActivity : FlutterActivity() {
             }
             if (id != null) cm.setTorchMode(id, on)
         } catch (e: Exception) { /* torch unavailable — ignore */ }
+    }
+
+    // singleTop: a shortcut tapped while the app is alive delivers here, not a
+    // fresh main() — push the tag to Dart to route the live navigator.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        shortcutIdFrom(intent)?.let { shortcutChannel?.invokeMethod("shortcut", it) }
     }
 
     override fun onDestroy() {

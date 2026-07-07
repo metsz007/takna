@@ -86,13 +86,41 @@ Future<void> main() async {
   // Foreground firing: Android won't full-screen while the app is active,
   // so a Dart timer takes the app to the alarm screen itself.
   ForegroundAlarmWatcher(container, app.router).start();
+
+  // Launcher long-press shortcuts (plan 27). Guard on `onboarded` so a
+  // shortcut never jumps a first-run user past /onboarding.
+  const shortcuts = MethodChannel('takna/shortcuts');
+  if (app.onboarded) {
+    final launchShortcut =
+        await shortcuts.invokeMethod<String>('consumeLaunch');
+    if (launchShortcut != null) dispatchShortcut(launchShortcut, app.router);
+    shortcuts.setMethodCallHandler((c) async {
+      // warm start (singleTop → onNewIntent) pushes here
+      if (c.method == 'shortcut') {
+        dispatchShortcut(c.arguments as String, app.router);
+      }
+    });
+  }
+
   runApp(UncontrolledProviderScope(container: container, child: app));
 }
 
+/// Maps a launcher shortcut id to a route. Unknown ids are a no-op.
+void dispatchShortcut(String id, GoRouter router) {
+  switch (id) {
+    case 'new_reminder':
+      router.go('/'); // home under, so Back returns here
+      router.push('/add');
+    case 'quick_timer':
+      router.go('/'); // plan 17's timer chips are the top row here
+  }
+}
+
 class TaknaApp extends ConsumerStatefulWidget {
-  TaknaApp({super.key, required bool onboarded})
+  TaknaApp({super.key, required this.onboarded})
       : router = buildRouter(onboarded: onboarded);
   final GoRouter router;
+  final bool onboarded;
 
   @override
   ConsumerState<TaknaApp> createState() => _TaknaAppState();
