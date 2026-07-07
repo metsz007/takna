@@ -12,6 +12,7 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/theme/widgets.dart';
 import '../../domain/recurrence.dart';
 import '../providers.dart';
+import '../widgets/missed_alarm_banner.dart';
 import '../widgets/reliability_banner.dart';
 
 /// Distinct non-null tags in use, sorted for a stable chip order. Derived in
@@ -282,6 +283,10 @@ class _HomeList extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: ReliabilityBanner(),
           ),
+        const MissedAlarmBanner(), // self-shrinks when no misses / while paused
+        // ponytail: placed with the other attention banners above the hero. It's
+        // global like reliability/pause — it ignores the tag filter (a miss on a
+        // filtered-out tag is still a miss worth surfacing).
         if (hero != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
