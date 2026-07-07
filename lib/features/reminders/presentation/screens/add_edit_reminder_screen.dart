@@ -44,6 +44,8 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
   String? _soundKey;
   // 0 = off; N = re-ring every N minutes after fire time until dismissed.
   int _nag = 0;
+  // 0 = off; N = a gentle heads-up notification N minutes before the fire.
+  int _headsUp = 0;
   bool _loaded = false;
   // Preserved across an edit so saving doesn't re-enable a paused reminder or
   // reset its creation date. Defaults hold for create mode.
@@ -127,6 +129,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
     _challenge = r.challenge;
     _soundKey = r.soundKey;
     _nag = r.nagMinutes;
+    _headsUp = r.headsUpMinutes ?? 0;
     if (!asCopy) {
       _isEnabled = r.isEnabled;
       _createdAt = r.createdAt;
@@ -179,6 +182,7 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
       challenge: _challenge,
       soundKey: _soundKey,
       nagMinutes: _nag,
+      headsUpMinutes: _headsUp == 0 ? null : _headsUp,
       // ponytail: free text, no length cap and no autocomplete against existing
       // tags — trim-to-null is the whole input. Add suggestions only if typos
       // become a real complaint.
@@ -515,6 +519,28 @@ class _AddEditState extends ConsumerState<AddEditReminderScreen> {
                       value: _nag,
                       labelOf: (v) => v == 0 ? 'Off' : '$v min',
                       onChanged: (v) => setState(() => _nag = v),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 11),
+                // heads-up: a gentle nudge before the real fire (additive, unlike
+                // the offset "Remind me" lead, which shifts the alarm earlier)
+                TkCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Icon(Icons.campaign_outlined, size: 20, color: t.ic1),
+                      const SizedBox(width: 13),
+                      Text('Heads-up', style: body(14, FontWeight.w600, t.ink)),
+                    ]),
+                    const SizedBox(height: 4),
+                    Text('A gentle notification before it fires — the alarm still rings on time.',
+                        style: body(12, FontWeight.w400, t.ink3)),
+                    const SizedBox(height: 12),
+                    TkSegmented<int>(
+                      options: const [0, 5, 10, 30],
+                      value: _headsUp,
+                      labelOf: (v) => v == 0 ? 'Off' : '$v min',
+                      onChanged: (v) => setState(() => _headsUp = v),
                     ),
                   ]),
                 ),

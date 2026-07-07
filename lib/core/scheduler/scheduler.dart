@@ -75,13 +75,15 @@ class Scheduler {
     }
     if (fired.isNotEmpty) reminders = await _db.getEnabled();
 
-    final occurrences = <({Reminder r, DateTime fireAt})>[];
+    final occurrences = <({Reminder r, DateTime fireAt, bool headsUp})>[];
     for (final r in reminders) {
-      // A pending snooze fires at its exact time (no offset).
+      // A pending snooze fires at its exact time (no offset). No heads-up
+      // before a snooze — a snooze is itself a "remind me later".
       final snooze = r.snoozedUntil;
       if (snooze != null && snooze.isAfter(floor)) {
-        occurrences.add((r: r, fireAt: snooze));
+        occurrences.add((r: r, fireAt: snooze, headsUp: false));
       }
+      final headsUp = r.headsUpMinutes ?? 0;
       // Nagging: each occurrence expands into a fire *set* (before, at-time,
       // nags). nextOccurrences is strictly-after, so look back one full nag
       // span to keep an in-flight occurrence (anchor just past, nags still
@@ -95,9 +97,25 @@ class Scheduler {
       var count = 0;
       for (final occ in nextOccurrences(r, from, _perReminder)) {
         if (dismissed != null && !occ.isAfter(dismissed)) continue;
-        for (final fireAt in occurrenceFireTimes(r, occ, _maxNags)) {
+        final fires = occurrenceFireTimes(r, occ, _maxNags);
+        // A gentle nudge headsUp minutes before the real first fire
+        // (fires.first == occ - offsetMinutes). Additive; the real fire below
+        // is untouched. A heads-up already in the past is dropped by the floor
+        // check, leaving the real fire intact.
+        // ponytail: a heads-up eats one of the reminder's 10 window slots, so a
+        // plain daily+heads-up reminder queues ~5 days out instead of 10. The
+        // rolling-window re-arm on every app-open/change tops it up — the same
+        // property nags rely on. Only revisit for a deep pre-queued horizon.
+        if (headsUp > 0 && count < _perReminder) {
+          final at = fires.first.subtract(Duration(minutes: headsUp));
+          if (at.isAfter(floor)) {
+            occurrences.add((r: r, fireAt: at, headsUp: true));
+            count++;
+          }
+        }
+        for (final fireAt in fires) {
           if (fireAt.isAfter(floor) && count < _perReminder) {
-            occurrences.add((r: r, fireAt: fireAt));
+            occurrences.add((r: r, fireAt: fireAt, headsUp: false));
             count++;
           }
         }
@@ -110,11 +128,13 @@ class Scheduler {
       await _notifications.schedule(
         id: occurrenceNotificationId(o.r.id, o.fireAt),
         title: o.r.title,
-        body: o.r.notes,
+        // A heads-up is always gentle (non-alarm) with an "in N min" body, even
+        // for an alarm reminder; the real fire keeps the reminder's own style.
+        body: o.headsUp ? 'in ${o.r.headsUpMinutes} min' : o.r.notes,
         when: o.fireAt,
         snoozeMinutes: o.r.snoozeMinutes,
         reminderId: o.r.id,
-        isAlarm: o.r.isAlarm,
+        isAlarm: o.headsUp ? false : o.r.isAlarm,
         soundKey: o.r.soundKey,
       );
     }

@@ -36,6 +36,10 @@ class Reminders extends Table {
   // 0 = off; N = after firing, re-ring every N minutes until dismissed. The
   // nag fire times are never stored — recomputed each reconcile.
   IntColumn get nagMinutes => integer().withDefault(const Constant(0))();
+  // null = off; N = post a gentle (non-alarm) heads-up N minutes before the
+  // real fire. Additive — the real alarm/notification still fires. Nullable
+  // (unlike nagMinutes) so existing Reminder(...) literals need no change.
+  IntColumn get headsUpMinutes => integer().nullable()();
   // Record of the user's Dismiss tap (like snoozedUntil): occurrences anchored
   // at or before this emit no fires. Self-expiring — never needs clearing.
   DateTimeColumn get dismissedUntil => dateTime().nullable()();
@@ -84,7 +88,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -102,6 +106,7 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(reminders, reminders.dismissedUntil);
           }
           if (from < 11) await m.addColumn(reminders, reminders.movedDates);
+          if (from < 12) await m.addColumn(reminders, reminders.headsUpMinutes);
         },
       );
 

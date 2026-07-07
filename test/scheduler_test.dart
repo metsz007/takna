@@ -8,6 +8,8 @@ import 'package:takna/core/scheduler/scheduler.dart';
 class _FakeNotifications extends NotificationService {
   final scheduled = <String>[]; // reminderIds scheduled
   final whens = <DateTime>[]; // fire time of each scheduled occurrence
+  final isAlarms = <bool>[]; // index-aligned isAlarm of each scheduled fire
+  final bodies = <String?>[]; // index-aligned body of each scheduled fire
   final soundKeys = <String, String?>{}; // reminderId → forwarded soundKey
   int cancelAllCount = 0;
 
@@ -27,6 +29,8 @@ class _FakeNotifications extends NotificationService {
   }) async {
     scheduled.add(reminderId);
     whens.add(when);
+    isAlarms.add(isAlarm);
+    bodies.add(body);
     soundKeys[reminderId] = soundKey;
   }
 }
@@ -65,6 +69,7 @@ Reminder _r({
   int offset = 0,
   String? soundKey,
   int nag = 0,
+  int headsUp = 0,
   DateTime? dismissedUntil,
 }) =>
     Reminder(
@@ -77,6 +82,7 @@ Reminder _r({
       offsetMinutes: offset,
       snoozeMinutes: 10,
       nagMinutes: nag,
+      headsUpMinutes: headsUp == 0 ? null : headsUp,
       dismissedUntil: dismissedUntil,
       isEnabled: true,
       isAlarm: true,
@@ -273,6 +279,61 @@ void main() {
     await db.upsert(_r(id: 'done', start: ancient, nag: 5));
     await scheduler.reconcile();
     expect((await db.getById('done'))!.isEnabled, isFalse);
+  });
+
+  test('heads-up: gentle pre-fire added, real alarm intact', () async {
+    // Future alarm reminder, offset 0, nag 0, heads-up 10 min.
+    final primary = now.add(const Duration(minutes: 20));
+    await db.upsert(_r(id: 'hu', start: primary, headsUp: 10));
+    await scheduler.reconcile();
+
+    // Exactly two fires for this id.
+    final idxs = [
+      for (var i = 0; i < notifications.scheduled.length; i++)
+        if (notifications.scheduled[i] == 'hu') i
+    ];
+    expect(idxs.length, 2);
+
+    // Earlier fire: 10 min before the real fire, gentle, "in 10 min" body.
+    // (occurrence expansion truncates sub-second, so measure the lead off the
+    // real fire, not the raw `primary`.)
+    final early = idxs.reduce((a, b) =>
+        notifications.whens[a].isBefore(notifications.whens[b]) ? a : b);
+    final late = idxs.firstWhere((i) => i != early);
+    expect(notifications.whens[early],
+        notifications.whens[late].subtract(const Duration(minutes: 10)));
+    expect(notifications.isAlarms[early], isFalse);
+    expect(notifications.bodies[early], 'in 10 min');
+
+    // Later fire: the occurrence time (real alarm), still in the future.
+    expect(notifications.isAlarms[late], isTrue);
+    expect(notifications.whens[late].isAfter(now), isTrue);
+  });
+
+  test('heads-up off (null) → single alarm fire, no gentle entry', () async {
+    await db.upsert(_r(id: 'off', start: future)); // headsUp defaults to 0/null
+    await scheduler.reconcile();
+
+    final idxs = [
+      for (var i = 0; i < notifications.scheduled.length; i++)
+        if (notifications.scheduled[i] == 'off') i
+    ];
+    expect(idxs.length, 1);
+    expect(notifications.isAlarms[idxs.single], isTrue);
+  });
+
+  test('heads-up whose time is past is dropped, real fire kept', () async {
+    // Fire 3 min out, heads-up 10 min → the heads-up (now − 7 min) is past.
+    await db.upsert(
+        _r(id: 'pp', start: now.add(const Duration(minutes: 3)), headsUp: 10));
+    await scheduler.reconcile();
+
+    final idxs = [
+      for (var i = 0; i < notifications.scheduled.length; i++)
+        if (notifications.scheduled[i] == 'pp') i
+    ];
+    expect(idxs.length, 1); // only the real fire
+    expect(notifications.isAlarms[idxs.single], isTrue);
   });
 
   test('concurrent reconcile() calls are serialized (no interleave)', () async {
