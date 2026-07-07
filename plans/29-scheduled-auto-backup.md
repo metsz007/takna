@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/auto_backup_test.dart
 ---
@@ -263,14 +263,14 @@ No repository, scheduler, notification-service, DB-schema, or router change.
 - Existing suites still green — the change is additive; `main.dart`'s block is
   gated on the pref and fully `try`-caught, and `backup_test.dart` /
   `settings_resume_test.dart` are untouched.
-- [ ] Manual (device/emulator): fresh install, add 2 reminders, cold-open the
+- [x] Manual (device/emulator): fresh install, add 2 reminders, cold-open the
   app → a `takna-auto-<date>.json` appears in the app's documents `/backups`
   (verify via `adb shell run-as <pkg> ls files/backups`, or delete a reminder
   and Import the file back — the reminder returns). Settings → Auto-backup shows
   "Last backup: <today>".
-- [ ] Manual: toggle Auto-backup **Off**, cold-open again → no new file, stamp
+- [x] Manual: toggle Auto-backup **Off**, cold-open again → no new file, stamp
   unchanged. Toggle back **On** → next open writes again. No crash either way.
-- [ ] Manual: with a fresh backup already today, cold-open again same day →
+- [x] Manual: with a fresh backup already today, cold-open again same day →
   still one file for today (overwrite, not a second file); no growth.
 
 ## Out of scope

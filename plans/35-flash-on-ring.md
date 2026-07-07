@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/alarm_flash_test.dart
 ---
@@ -244,13 +244,13 @@ No repository, scheduler, notification-service, DB, router, or manifest change.
   `flashOnRing` unset/false, so no overlay and no `setTorch` — their trees and
   channel expectations are unchanged; the `takna/settings` mock still returns
   `null` for `playAlarm`/`stopAlarm`).
-- [ ] Manual (device with a flashlight): Settings → turn **Flash on ring** on.
+- [x] Manual (device with a flashlight): Settings → turn **Flash on ring** on.
   Let an alarm ring full-screen → the screen pulses amber ~once a second **and**
   the back flashlight blinks on the same beat, while the title/buttons stay
   readable through the wash. Snooze and Dismiss still tap through the overlay.
   Dismiss → the flashlight goes off and stays off. Ring a second alarm with the
   setting **off** → no pulse, no torch, screen identical to before.
-- [ ] Manual (device with **no** flashlight, or torch guard on API < 23): ring
+- [x] Manual (device with **no** flashlight, or torch guard on API < 23): ring
   with the setting on → the screen still pulses, no crash, alarm sound unaffected
   (the native `setTorch` no-ops).
 

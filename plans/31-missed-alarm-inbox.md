@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/missed_banner_test.dart
 ---
@@ -235,18 +235,18 @@ banner between them.
   `test/quick_timer_test.dart`, `test/error_state_test.dart`,
   `test/alarm_report_test.dart` (the report is unchanged; the banner is purely
   additive and self-shrinks to nothing when `missed` is empty).
-- [ ] Manual (device/emulator): create an enabled daily alarm-mode reminder with
+- [x] Manual (device/emulator): create an enabled daily alarm-mode reminder with
   a start time earlier today, disable then re-enable it so a past occurrence
   exists with no `fired_events` row → return to home → the amber
   "1 alarm had no ring recorded · tap to review" banner shows above the hero.
-- [ ] Manual: tap the banner → lands on the Alarm history screen, and the same
+- [x] Manual: tap the banner → lands on the Alarm history screen, and the same
   reminder is listed under "No ring recorded" (counts match).
-- [ ] Manual: let a real alarm ring and open full-screen (logs `'fired'`) → back
+- [x] Manual: let a real alarm ring and open full-screen (logs `'fired'`) → back
   on home the banner does not count that occurrence.
-- [ ] Manual: start a vacation pause → the missed banner disappears while the
+- [x] Manual: start a vacation pause → the missed banner disappears while the
   `_PauseBanner` is shown (no contradictory pair); it may reappear after the
   pause ends for occurrences during the pause (known limitation, below).
-- [ ] Manual: a notification-style (non-alarm) reminder with the same gap does
+- [x] Manual: a notification-style (non-alarm) reminder with the same gap does
   **not** produce a banner.
 
 ## Out of scope

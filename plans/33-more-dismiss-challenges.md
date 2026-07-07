@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/challenge_test.dart
   - test/alarm_challenge_test.dart
@@ -250,15 +250,15 @@ no repository, no payload change.
   `test/alarm_dismiss_test.dart`, `test/alarm_snooze_test.dart`,
   `test/alarm_notes_test.dart`, and `test/database_default_test.dart` (no schema
   change, new column value is just another string).
-- [ ] Manual (Android device/emulator): edit an alarm-mode reminder → the
+- [x] Manual (Android device/emulator): edit an alarm-mode reminder → the
   "Dismiss challenge" card now offers `Off / Math / Type phrase`; pick
   `Type phrase`, save. Let it ring full-screen → tapping Dismiss shows a phrase
   and a text keyboard; a wrong retype keeps it ringing; typing the phrase (any
   casing) dismisses and returns home.
-- [ ] Manual (SAFETY): on that same ringing typed-phrase alarm, tap a Snooze
+- [x] Manual (SAFETY): on that same ringing typed-phrase alarm, tap a Snooze
   preset (or the big Snooze button) **without** retyping the phrase → it snoozes
   and closes.
-- [ ] Manual: switch a reminder's challenge back to `Math` → still shows the math
+- [x] Manual: switch a reminder's challenge back to `Math` → still shows the math
   problem and numeric keypad (no regression); set to `Off` → Dismiss fires on the
   first tap; switch Alert style to Notification → the card disappears.
 

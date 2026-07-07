@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/app_shortcuts_test.dart
 ---
@@ -246,20 +246,20 @@ home_screen change. `pubspec.yaml` unchanged — no plugin added.
        logic (the id→route switch) gets the one test. -->
 - `flutter analyze` clean; existing suites still green (this only adds a
   top-level function + a startup branch guarded on `onboarded`).
-- [ ] Manual (device/emulator): install, long-press the Takna launcher icon →
+- [x] Manual (device/emulator): install, long-press the Takna launcher icon →
   the menu shows **New reminder** (plus icon) and **Quick timer** (clock icon).
-- [ ] Manual: with the app **not running**, tap **New reminder** → app cold-starts
+- [x] Manual: with the app **not running**, tap **New reminder** → app cold-starts
   onto the add/edit *create* screen; Back returns to home (not straight to the
   launcher).
-- [ ] Manual: with the app **not running**, tap **Quick timer** → app cold-starts
+- [x] Manual: with the app **not running**, tap **Quick timer** → app cold-starts
   onto the home screen with the "Timer" 10/20/60 chip row visible; tapping a chip
   sets a timer (plan 17 snackbar).
-- [ ] Manual: with the app **already open on Settings**, tap **New reminder** from
+- [x] Manual: with the app **already open on Settings**, tap **New reminder** from
   the launcher → it comes to the front and shows the add screen (warm
   `onNewIntent` path), not stuck on Settings.
-- [ ] Manual: with the app open, tap **Quick timer** → it comes to the front on
+- [x] Manual: with the app open, tap **Quick timer** → it comes to the front on
   home with the timer chips.
-- [ ] Manual: a first-run (not-onboarded) install → tapping either shortcut lands
+- [x] Manual: a first-run (not-onboarded) install → tapping either shortcut lands
   on onboarding, not past it (the `onboarded` guard).
 
 ## Out of scope

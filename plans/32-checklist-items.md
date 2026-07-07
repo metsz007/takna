@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/checklist_test.dart
 ---
@@ -283,15 +283,15 @@ No repository, scheduler, notification-service, router, or backup change.
   envelope change), `test/database_default_test.dart`, `test/alarm_notes_test.dart`,
   `test/alarm_challenge_test.dart`, `test/add_edit_test.dart` (their `Reminder(...)`
   literals and companions omit `checklist` and stay valid).
-- [ ] Manual (device/emulator): edit a meds reminder, type three items one per
+- [x] Manual (device/emulator): edit a meds reminder, type three items one per
   line in the Checklist field → Save. Detail screen shows a CHECKLIST card with
   the three items. Let it ring full-screen → the three items show muted under the
   title (below any notes); tap items to strike them through; snooze/dismiss stay
   reachable. Dismiss, let it ring again (or snooze) → the list is back unticked
   (ephemeral, as designed).
-- [ ] Manual: a reminder with **no** checklist looks exactly as before on detail
+- [x] Manual: a reminder with **no** checklist looks exactly as before on detail
   and on the ring (no empty card, no gap).
-- [ ] Manual: export a backup, wipe, restore → the checklist survives; restore an
+- [x] Manual: export a backup, wipe, restore → the checklist survives; restore an
   **old** backup made before this plan → it loads with no checklist and no error.
 
 ## Out of scope

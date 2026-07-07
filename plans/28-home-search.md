@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/home_search_test.dart
 ---
@@ -243,13 +243,13 @@ filter.
 - Existing suites still green — `test/tags_test.dart` unchanged (tag filter is
   untouched; the `visible` comprehension still narrows by `sel` identically when
   the query is blank).
-- [ ] Manual (device/emulator): with 6+ reminders, a search box shows above the
+- [x] Manual (device/emulator): with 6+ reminders, a search box shows above the
   tag chips. Type part of a title → the list (and hero) narrows to matches as you
   type; clear via the "x" → full list returns. Type text that only appears in a
   reminder's **notes** → that reminder shows. Select a tag **and** type a query →
   only reminders with that tag *and* matching text remain. Type gibberish →
   "No reminders match …" hint, no blank screen.
-- [ ] Manual: with fewer than 6 reminders the search box is hidden (uncluttered);
+- [x] Manual: with fewer than 6 reminders the search box is hidden (uncluttered);
   it does not affect the hero or sections.
 
 ## Out of scope

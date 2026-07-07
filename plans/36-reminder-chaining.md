@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/chain_test.dart
 ---
@@ -198,12 +198,12 @@ thing.
   no chain: arming no-ops, `dismissedUntil` still set), `test/scheduler_test.dart`
   (snooze-window behavior unchanged), and `test/backup_test.dart` (round trip:
   new columns default null, old backups decode with no chain).
-- [ ] Manual (device/emulator): create *Take meds* (enabled, daily). Create
+- [x] Manual (device/emulator): create *Take meds* (enabled, daily). Create
   *Wake up* and set its **When dismissed → Take meds, 5 min**. Let *Wake up*
   ring, dismiss it → *Take meds* rings ~5 min later (its hero/detail shows
   `SNOOZED` at dismiss-time + 5). Dismiss *Wake up* from the **notification
   shade** instead → same chain fires (background-isolate path).
-- [ ] Manual: dismiss *Wake up*, then delete *Take meds* before it rings →
+- [x] Manual: dismiss *Wake up*, then delete *Take meds* before it rings →
   nothing crashes, no orphan fire. Reboot after arming → *Take meds* still rings
   once the app is next opened (reconcile rebuilds the pending snooze).
 

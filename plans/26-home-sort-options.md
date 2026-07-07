@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/home_sort_test.dart
 ---
@@ -210,12 +210,12 @@ No repository, scheduler, DB, notification-service, router, or `add_edit` change
 - Existing home/tag suites still green — `tags_test.dart`, `quick_timer_test.dart`,
   `hero_copy_test.dart` (the hero pick and section grouping are untouched;
   `sortedForHome` only reorders rows within sections).
-- [ ] Manual (device/emulator): Settings → Appearance → "Sort reminders by" →
+- [x] Manual (device/emulator): Settings → Appearance → "Sort reminders by" →
   switch to **A–Z** → the Today/Upcoming rows reorder alphabetically; the hero
   card is unchanged. Switch to **Recent** → newly added reminders (add one) jump
   to the top of their section. Switch back to **Time** → rows order by soonest
   fire. Force-quit and reopen → the last-chosen sort is still applied.
-- [ ] Manual: with a recurring reminder whose anchor date is in the past, **Time**
+- [x] Manual: with a recurring reminder whose anchor date is in the past, **Time**
   sort places it by its *next* occurrence (not buried by its old
   `startDateTime`), confirming the next-fire comparator vs the old DB order.
 

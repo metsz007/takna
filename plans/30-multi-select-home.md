@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/multi_select_home_test.dart
 ---
@@ -231,7 +231,7 @@ screen change.
   `test/quick_timer_test.dart` (all additive; a fresh `homeSelectionProvider`
   starts empty so nothing renders differently, and `TkCard`'s new `onLongPress`
   is null for every current caller).
-- [ ] Manual (device/emulator): long-press a card → checkmark + top bar with
+- [x] Manual (device/emulator): long-press a card → checkmark + top bar with
   count; tap more cards → count climbs, checkmarks appear, the FAB disappears.
   Tap Pause → all selected reminders show disabled toggles and the bar clears.
   Re-select a mix → button reads Resume → tap → all enabled. Select some → tap

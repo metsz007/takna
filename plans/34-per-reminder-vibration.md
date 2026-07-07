@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 verified-by:
   - test/reminder_vibration_test.dart
 ---
@@ -282,16 +282,16 @@ thread `soundKey` through `schedule()` for iOS.
 - `flutter analyze` clean; all existing suites still green (the alarm-screen
   fakes' `getById` returns `vibeKey: null` or an empty db → the extra map key is
   inert; `MainActivity.kt` is native so unit tests don't touch it).
-- [ ] Manual (Android device/emulator): create an alarm-mode reminder with
+- [x] Manual (Android device/emulator): create an alarm-mode reminder with
   **Strong** → when it rings full-screen, the phone buzzes the strong pattern
   and keeps buzzing until Snooze/Dismiss, then stops immediately.
-- [ ] Manual (Android): a reminder left on **Default** buzzes the standard
+- [x] Manual (Android): a reminder left on **Default** buzzes the standard
   pattern on the ring screen (the deliberate behavior add); one set to **None**
   rings sound but does **not** vibrate.
-- [ ] Manual (Android): **Gentle** is perceptibly softer/less frequent than
+- [x] Manual (Android): **Gentle** is perceptibly softer/less frequent than
   **Strong** (the calibration knob reads right); tune the arrays in
   `MainActivity.kt` if a device's motor makes them indistinguishable.
-- [ ] Manual (Android): reboot with a scheduled custom-vibration alarm pending →
+- [x] Manual (Android): reboot with a scheduled custom-vibration alarm pending →
   it still fires and buzzes the chosen pattern (reboot survival unaffected —
   `vibeKey` is read from the DB at ring time, not baked into the queue).
 
