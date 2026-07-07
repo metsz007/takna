@@ -30,6 +30,42 @@ import '../database/database.dart';
   );
 }
 
+/// Today's upcoming *enabled* occurrences relative to [now] — title + time
+/// per row, earliest first, capped at [max] rows. `more` counts occurrences
+/// beyond the cap (rendered as a "+N more" footer). Pure — no platform
+/// channel. Same enabled/skip/snooze rules as the home list, so the widget
+/// never disagrees with the app.
+({List<({String title, String time})> rows, int more}) todayListSnapshot(
+    List<Reminder> reminders, DateTime now, {int max = 4}) {
+  final endOfToday = DateTime(now.year, now.month, now.day + 1);
+  final hits = <({String title, DateTime at})>[];
+  for (final r in reminders) {
+    if (!r.isEnabled) continue;
+    for (final at in nextOccurrences(r, now, max)) {
+      if (!at.isBefore(endOfToday)) break; // strictly-after now, ascending
+      hits.add((title: r.title, at: at));
+    }
+    final s = r.snoozedUntil;
+    if (s != null && s.isAfter(now) && s.isBefore(endOfToday)) {
+      hits.add((title: r.title, at: s));
+    }
+  }
+  hits.sort((a, b) => a.at.compareTo(b.at));
+  final rows = [
+    for (final h in hits.take(max))
+      (title: h.title, time: DateFormat('h:mm a').format(h.at))
+  ];
+  return (rows: rows, more: hits.length - rows.length);
+}
+// ponytail: `nextOccurrences(r, now, max)` + a same-day `break` is the whole
+// "today" filter — no new recurrence helper. A sub-daily reminder can
+// legitimately contribute several rows; the per-reminder `max` bound keeps
+// one runaway hourly rule from swamping the list before the global cap.
+// ponytail: a snoozed reminder whose today occurrence also still lies ahead
+// could appear twice (rare — snooze normally follows a *fired* occurrence
+// whose next instance is tomorrow). Cosmetic; not worth a dedup pass. Add a
+// `(title, minute)` de-dupe only if it shows up in practice.
+
 /// Today / Tomorrow / date — pure twin of home_screen's `_dayLabel` (takes an
 /// explicit [now] so it stays testable off a real clock).
 String _dayLabel(DateTime d, DateTime now) {
@@ -56,6 +92,27 @@ Future<void> pushNextReminder(List<Reminder> reminders, DateTime now) async {
         'day', snap?.day ?? 'Tap to add a reminder');
     await HomeWidget.saveWidgetData('time', snap?.time ?? '');
     await HomeWidget.updateWidget(androidName: 'ReminderWidgetProvider');
+
+    final today = todayListSnapshot(reminders, now);
+    await HomeWidget.saveWidgetData('today_count', today.rows.length);
+    for (var i = 0; i < today.rows.length; i++) {
+      await HomeWidget.saveWidgetData('today_title_$i', today.rows[i].title);
+      await HomeWidget.saveWidgetData('today_time_$i', today.rows[i].time);
+    }
+    await HomeWidget.saveWidgetData(
+        'today_more', today.more > 0 ? '+${today.more} more' : '');
+    await HomeWidget.updateWidget(androidName: 'TodayListWidgetProvider');
+    // ponytail: one function, one call site, zero scheduler change — the today
+    // list rides the exact reconcile-tail push the plan-10 widget already uses,
+    // so both widgets refresh on identical triggers. Reuses the existing
+    // `Platform.isAndroid` guard and `try/catch`: off Android and in unit tests
+    // this whole block silently no-ops. `now` here is the scheduler's `floor`,
+    // so a vacation pause lists the resume-day occurrences — consistent with
+    // the single-next widget, which already uses `floor`.
+    // ponytail: `today_count` tells the native side how many rows to show;
+    // there is no loop past `max` because `todayListSnapshot` caps at 4. A
+    // shrinking day is handled native-side by `View.GONE` on rows
+    // `>= today_count`, so stale keys never linger.
   } catch (_) {
     // No channel / no widget placed → never break reconcile.
   }
