@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/database/auto_backup.dart';
 import 'core/notifications/notification_service.dart';
 import 'core/router/router.dart';
 import 'core/scheduler/foreground_alarm_watcher.dart';
@@ -32,6 +36,34 @@ Future<void> main() async {
   await notifications.init();
   // Re-arm the rolling notification window on every launch (self-healing).
   container.read(schedulerProvider).reconcile();
+
+  // Opportunistic safety-net backup — never a background job (see
+  // auto_backup.dart). Touches disk only on open, only when >7 days stale.
+  if (prefs.getBool('autoBackup') ?? true) {
+    unawaited(() async {
+      try {
+        final rows = await container.read(reminderRepositoryProvider).getAll();
+        final dir = await getApplicationDocumentsDirectory();
+        final lastMs = prefs.getInt('lastAutoBackup');
+        final stamp = await maybeAutoBackup(
+          dir: dir,
+          rows: rows,
+          now: DateTime.now(),
+          lastBackup: lastMs == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(lastMs),
+        );
+        if (stamp != null) {
+          await prefs.setInt('lastAutoBackup', stamp.millisecondsSinceEpoch);
+        }
+      } catch (_) {
+        // A backup must NEVER break launch. Silent — next open retries.
+      }
+    }());
+  }
+  // ponytail: reuse the already-loaded `prefs` and `container` from above; no
+  // new provider or lifecycle observer — the launch path already runs on every
+  // open.
 
   final app = TaknaApp(onboarded: prefs.getBool('onboarded') ?? false);
   final db = container.read(databaseProvider);

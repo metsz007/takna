@@ -330,6 +330,36 @@ class _SettingsState extends ConsumerState<SettingsScreen> with WidgetsBindingOb
                       ]),
                     ),
                   ),
+                  const TkSectionLabel('Auto-backup'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: TkCard(
+                      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Automatic backup', style: body(13.5, FontWeight.w600, t.ink)),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Keeps a private copy of your reminders on this device. Restore it any time with Import.',
+                          style: body(12.5, FontWeight.w400, t.ink3, height: 1.5),
+                        ),
+                        const SizedBox(height: 10),
+                        TkSegmented<bool>(
+                          options: const [false, true],
+                          value: prefs.getBool('autoBackup') ?? true,
+                          labelOf: (v) => v ? 'On' : 'Off',
+                          onChanged: (v) async {
+                            await prefs.setBool('autoBackup', v);
+                            setState(() {});
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        Text(_lastBackupLabel(prefs), style: body(12, FontWeight.w500, t.ink3)),
+                        // ponytail: display-only date line, no "back up now" button
+                        // — the trigger is automatic; a manual button is what Export
+                        // already is.
+                      ]),
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(top: 24),
                     child: FutureBuilder<PackageInfo>(
@@ -449,6 +479,13 @@ class _SettingsState extends ConsumerState<SettingsScreen> with WidgetsBindingOb
     if (picked == null) return; // cancelled — no change
     await ref.read(reminderRepositoryProvider).setPausedUntil(picked);
     ref.invalidate(pausedUntilProvider);
+  }
+
+  String _lastBackupLabel(SharedPreferences prefs) {
+    final ms = prefs.getInt('lastAutoBackup');
+    if (ms == null) return 'Last backup: never';
+    final d = DateTime.fromMillisecondsSinceEpoch(ms);
+    return 'Last backup: ${DateFormat('MMM d, y').format(d)}';
   }
 
   Future<void> _export() async {
