@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart'; // StateProvider (riverpod 3 legacy)
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'package:uuid/uuid.dart';
 
 import '../../../../core/database/database.dart';
 import '../../../../core/theme/theme.dart';
@@ -18,6 +21,34 @@ List<String> distinctTags(List<Reminder> rs) =>
 
 /// Transient home filter: null = "All". Not persisted — reopening shows All.
 final tagFilterProvider = StateProvider<String?>((ref) => null);
+
+/// A quick timer is a one-shot reminder that fires in [minutes] minutes. Built
+/// exactly like the add screen's create branch (offset 0 — fire at the target,
+/// not before; Alarm style — the app-wide create default), then handed to the
+/// unchanged `save` path. Pure/top-level like `distinctTags` so it's testable
+/// without a widget.
+Reminder quickTimerReminder(int minutes,
+    {int snoozeMinutes = 5, DateTime? now}) {
+  final n = now ?? DateTime.now();
+  return Reminder(
+    id: const Uuid().v4(),
+    title: '$minutes min timer',
+    startDateTime: n.add(Duration(minutes: minutes)),
+    timeZone: tz.local.name,
+    rruleString: null,
+    offsetMinutes: 0,
+    snoozeMinutes: snoozeMinutes,
+    isEnabled: true,
+    isAlarm: true,
+    nagMinutes: 0,
+    createdAt: n,
+    updatedAt: n,
+  );
+}
+
+/// Preset quick-timer durations (minutes). Edit the list to change the chips;
+/// not user-configurable (YAGNI until asked).
+const _durations = [10, 20, 60];
 
 String _countdown(DateTime d) {
   final diff = d.difference(DateTime.now());
@@ -180,6 +211,7 @@ class _HomeList extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 110),
       children: [
         const _Header(),
+        const _QuickTimers(),
         const _PauseBanner(),
         if (tags.isNotEmpty) _TagChips(tags: tags, selected: sel),
         if (!reliable)
@@ -231,6 +263,59 @@ class _TagChips extends ConsumerWidget {
         child: Row(children: [
           chip('All', selected == null, null),
           for (final tag in tags) chip(tag, tag == selected, tag),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Tap-to-set quick timer chips. Each tap builds a one-shot reminder via
+/// `quickTimerReminder` and saves it through the unchanged repository → the
+/// timer streams into Today (and the hero if soonest) with no manual refresh.
+/// ponytail: inline chips reusing the `_TagChips` look, not a new TkChip widget.
+class _QuickTimers extends ConsumerWidget {
+  const _QuickTimers();
+
+  Future<void> _set(BuildContext context, WidgetRef ref, int minutes) async {
+    final prefs = await SharedPreferences.getInstance();
+    final snooze = prefs.getInt('defaultSnooze') ?? 5;
+    final r = quickTimerReminder(minutes, snoozeMinutes: snooze);
+    await ref.read(reminderRepositoryProvider).save(r);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:
+            Text('Timer set for ${DateFormat('h:mm a').format(r.startDateTime)}'),
+      ));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tk;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 0, 0),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          Icon(Icons.timer_outlined, size: 16, color: t.ink2),
+          const SizedBox(width: 6),
+          Text('Timer', style: body(13, FontWeight.w600, t.ink2)),
+          const SizedBox(width: 10),
+          for (final m in _durations)
+            GestureDetector(
+              onTap: () => _set(context, ref, m),
+              child: Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: t.field,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: t.line),
+                ),
+                child: Text('$m min',
+                    style: body(13, FontWeight.w600, t.ink2)),
+              ),
+            ),
         ]),
       ),
     );
@@ -458,6 +543,8 @@ class _EmptyState extends StatelessWidget {
                     style: body(14, FontWeight.w700, t.onAccent)),
               ),
             ),
+            const SizedBox(height: 20),
+            const _QuickTimers(),
           ]),
         ),
       ),
