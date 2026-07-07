@@ -19,6 +19,33 @@ import '../widgets/reliability_banner.dart';
 List<String> distinctTags(List<Reminder> rs) =>
     (rs.map((r) => r.tag).whereType<String>().toSet().toList()..sort());
 
+/// Orders the home list per the chosen [HomeSort]. Reuses the caller's
+/// already-computed [nextAt] map (no re-expansion). Pure/top-level so it's
+/// testable without a widget, like `distinctTags`.
+List<Reminder> sortedForHome(List<Reminder> rs, HomeSort sort,
+    Map<String, ({DateTime at, bool snoozed})?> nextAt) {
+  int cmp(Reminder a, Reminder b) {
+    final p = switch (sort) {
+      HomeSort.alphabetical =>
+        a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+      HomeSort.recentlyAdded => b.createdAt.compareTo(a.createdAt), // newest first
+      HomeSort.nextFire => () {
+          final at = nextAt[a.id]?.at, bt = nextAt[b.id]?.at;
+          if (at == null && bt == null) return 0;
+          if (at == null) return 1; // no-upcoming sinks to the bottom
+          if (bt == null) return -1;
+          return at.compareTo(bt);
+        }(),
+    };
+    return p != 0 ? p : a.id.compareTo(b.id); // deterministic tiebreak
+  }
+  return [...rs]..sort(cmp);
+}
+// ponytail: `List.sort` isn't stable, so equal titles / equal fire times /
+// same-ms `createdAt` (imports) would jitter between rebuilds — the id
+// tiebreak makes every ordering deterministic for one extra `compareTo`. No
+// separate stable-sort import.
+
 /// Transient home filter: null = "All". Not persisted — reopening shows All.
 final tagFilterProvider = StateProvider<String?>((ref) => null);
 
@@ -212,9 +239,13 @@ class _HomeList extends ConsumerWidget {
         hero = (r: r, at: next.at, snoozed: next.snoozed);
       }
     }
+    // ponytail: sort only reorders rows *within* the Today/Upcoming grouping;
+    // the grouping (by next-fire day) and the hero pick are unchanged. One
+    // comparator, one insertion point.
+    final sorted = sortedForHome(visible, ref.watch(homeSortProvider), nextAt);
     final today = <Reminder>[];
     final upcoming = <Reminder>[];
-    for (final r in visible) {
+    for (final r in sorted) {
       final at = nextAt[r.id]?.at;
       (at != null && DateUtils.isSameDay(at, now) ? today : upcoming).add(r);
     }

@@ -293,6 +293,26 @@ class _SettingsState extends ConsumerState<SettingsScreen> with WidgetsBindingOb
                           },
                           onChanged: (m) => ref.read(themeModeProvider.notifier).set(m),
                         ),
+                        // ponytail: lives in the existing Appearance card (sort
+                        // order is a display preference, like theme) — reuses
+                        // the card + a divider instead of a new
+                        // TkSectionLabel/TkCard. Short labels so three options
+                        // fit the segmented control, same as Light/Dark/Auto.
+                        Container(height: 1, color: t.line,
+                            margin: const EdgeInsets.symmetric(vertical: 16)),
+                        Text('Sort reminders by',
+                            style: body(13.5, FontWeight.w600, t.ink)),
+                        const SizedBox(height: 10),
+                        TkSegmented<HomeSort>(
+                          options: const [HomeSort.nextFire, HomeSort.alphabetical, HomeSort.recentlyAdded],
+                          value: ref.watch(homeSortProvider),
+                          labelOf: (s) => switch (s) {
+                            HomeSort.nextFire => 'Time',
+                            HomeSort.alphabetical => 'A–Z',
+                            HomeSort.recentlyAdded => 'Recent',
+                          },
+                          onChanged: (s) => ref.read(homeSortProvider.notifier).set(s),
+                        ),
                       ]),
                     ),
                   ),

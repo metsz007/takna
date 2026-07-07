@@ -92,3 +92,30 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 }
 
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+
+enum HomeSort { nextFire, alphabetical, recentlyAdded }
+
+class HomeSortNotifier extends Notifier<HomeSort> {
+  @override
+  HomeSort build() => HomeSort.nextFire;
+
+  Future<void> set(HomeSort s) async {
+    state = s;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('homeSort', s.name);
+  }
+
+  void load(SharedPreferences prefs) {
+    final saved = prefs.getString('homeSort');
+    if (saved != null) {
+      state = HomeSort.values
+          .firstWhere((s) => s.name == saved, orElse: () => HomeSort.nextFire);
+    }
+  }
+}
+
+// ponytail: byte-for-byte the `themeMode` shape — same default/set/load/name
+// pattern, same `SharedPreferences` import already in this file. No new
+// dependency, no migration (absent key → `nextFire` everywhere).
+final homeSortProvider =
+    NotifierProvider<HomeSortNotifier, HomeSort>(HomeSortNotifier.new);

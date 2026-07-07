@@ -27,6 +27,7 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer();
   container.read(themeModeProvider.notifier).load(prefs);
+  container.read(homeSortProvider.notifier).load(prefs);
   final notifications = container.read(notificationServiceProvider);
   await notifications.init();
   // Re-arm the rolling notification window on every launch (self-healing).
