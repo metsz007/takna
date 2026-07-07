@@ -22,6 +22,24 @@ List<String> distinctTags(List<Reminder> rs) =>
 /// Transient home filter: null = "All". Not persisted — reopening shows All.
 final tagFilterProvider = StateProvider<String?>((ref) => null);
 
+/// Transient home search text ('' = inactive). Not persisted — same as
+/// tagFilterProvider; reopening shows an empty box.
+final searchQueryProvider = StateProvider<String>((ref) => '');
+
+/// Case-insensitive substring match over a reminder's title and notes.
+/// A blank query matches everything (search inactive). Pure/top-level so it's
+/// unit-testable without a widget, same seam as distinctTags.
+bool matchesQuery(Reminder r, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  return r.title.toLowerCase().contains(q) ||
+      (r.notes?.toLowerCase().contains(q) ?? false);
+}
+// ponytail: plain `contains` over two fields is the whole feature — no FTS,
+// no drift query, no tokenizer, no fuzzy/typo matching. Upgrade path: if the
+// list ever gets big enough that in-memory scan lags (thousands of rows,
+// which this local app will never hit), move to a drift `LIKE` query.
+
 /// A quick timer is a one-shot reminder that fires in [minutes] minutes. Built
 /// exactly like the add screen's create branch (offset 0 — fire at the target,
 /// not before; Alarm style — the app-wide create default), then handed to the
@@ -50,6 +68,10 @@ Reminder quickTimerReminder(int minutes,
 /// Preset quick-timer durations (minutes). Edit the list to change the chips;
 /// not user-configurable (YAGNI until asked).
 const _durations = [10, 20, 60];
+
+/// Reminder count at which the home search box earns its space (mirrors the
+/// `if (tags.isNotEmpty)` conditional-affordance pattern).
+const _searchMin = 6;
 
 String _countdown(DateTime d) {
   final diff = d.difference(DateTime.now());
@@ -174,9 +196,13 @@ class _HomeList extends ConsumerWidget {
     final tags = distinctTags(reminders);
     final raw = ref.watch(tagFilterProvider);
     final sel = tags.contains(raw) ? raw : null; // clamp stale selection → All
-    final visible = sel == null
-        ? reminders
-        : [for (final r in reminders) if (r.tag == sel) r];
+    final query = ref.watch(searchQueryProvider);
+    final visible = [
+      for (final r in reminders)
+        if ((sel == null || r.tag == sel) && matchesQuery(r, query)) r
+    ];
+    // ponytail: composing tag + search is just `&&` in the existing comprehension
+    // — AND of two predicates, order-independent. No separate second pass.
     ({Reminder r, DateTime at, bool snoozed})? hero;
     final nextAt = <String, ({DateTime at, bool snoozed})?>{};
     for (final r in visible) {
@@ -210,12 +236,15 @@ class _HomeList extends ConsumerWidget {
           ],
         );
 
+    final showSearch = reminders.length >= _searchMin || query.trim().isNotEmpty;
+
     return ListView(
       padding: const EdgeInsets.only(bottom: 110),
       children: [
         const _Header(),
         const _QuickTimers(),
         const _PauseBanner(),
+        if (showSearch) const _SearchField(),
         if (tags.isNotEmpty) _TagChips(tags: tags, selected: sel),
         if (!reliable)
           const Padding(
@@ -229,10 +258,94 @@ class _HomeList extends ConsumerWidget {
           ),
         if (today.isNotEmpty) section('Today', today),
         if (upcoming.isNotEmpty) section('Upcoming', upcoming),
+        if (visible.isEmpty && query.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 40, 24, 0),
+            child: Center(
+              child: Text('No reminders match "${query.trim()}"',
+                  textAlign: TextAlign.center,
+                  style: body(13.5, FontWeight.w500, t.ink2)),
+            ),
+          ),
+        // ponytail: `_searchMin = 6` mirrors `if (tags.isNotEmpty)` — an affordance
+        // that only appears once it earns its space. `|| query.isNotEmpty` keeps the
+        // field on screen if a delete drops the count under the gate mid-search.
+        // The empty-result hint prevents a blank screen (a tag filter can't hit this
+        // — stale tags clamp to All — so it's the search's own empty case).
       ],
     );
   }
 }
+
+/// Inline home search box: filters title+notes as you type. Locally styled
+/// like _TagChips — no shared widget (one caller). Controller lets the clear
+/// button reset both the field and the provider.
+class _SearchField extends ConsumerStatefulWidget {
+  const _SearchField();
+  @override
+  ConsumerState<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends ConsumerState<_SearchField> {
+  final _c = TextEditingController();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tk;
+    final has = _c.text.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: t.field,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: t.line),
+        ),
+        child: Row(children: [
+          Icon(Icons.search, size: 18, color: t.ink3),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _c,
+              onChanged: (v) {
+                ref.read(searchQueryProvider.notifier).state = v;
+                setState(() {}); // toggle the clear button
+              },
+              style: body(14, FontWeight.w500, t.ink),
+              cursorColor: t.accent,
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                hintText: 'Search reminders',
+                hintStyle: body(14, FontWeight.w500, t.ink3),
+              ),
+            ),
+          ),
+          if (has)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                _c.clear();
+                ref.read(searchQueryProvider.notifier).state = '';
+                setState(() {});
+              },
+              child: Icon(Icons.close, size: 18, color: t.ink3),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+// ponytail: ConsumerStatefulWidget (not the stateless ConsumerWidget the
+// chips use) only because the clear button needs a controller to reset the
+// field text. The clear "x" is a standard, expected search affordance — not
+// over-build.
 
 /// Horizontally scrollable filter chips: "All" plus one per distinct tag.
 /// ponytail: inline chips styled locally (like the weekday circles in add/edit),
