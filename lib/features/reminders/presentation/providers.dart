@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,6 +73,19 @@ final reliabilityProvider = FutureProvider<ReliabilityStatus>((ref) async =>
 /// provider — same override-in-tests / invalidate-to-refresh shape.
 final batteryUnrestrictedProvider = FutureProvider<bool>(
     (ref) => Permission.ignoreBatteryOptimizations.isGranted);
+
+/// "Show over other apps" permission; null = this device can't force-show
+/// alarms (iOS, Android < 9), so Settings hides the toggle.
+final overlayGrantedProvider = FutureProvider<bool?>((ref) async {
+  try {
+    final supported = await const MethodChannel('takna/settings')
+        .invokeMethod<bool>('forceShowSupported');
+    if (supported != true) return null;
+  } on MissingPluginException {
+    return null;
+  }
+  return Permission.systemAlertWindow.isGranted;
+});
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override

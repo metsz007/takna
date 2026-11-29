@@ -45,6 +45,7 @@ class _SettingsState extends ConsumerState<SettingsScreen> with WidgetsBindingOb
     if (state == AppLifecycleState.resumed) {
       ref.invalidate(reliabilityProvider);
       ref.invalidate(batteryUnrestrictedProvider);
+      ref.invalidate(overlayGrantedProvider);
     }
   }
 
@@ -63,6 +64,7 @@ class _SettingsState extends ConsumerState<SettingsScreen> with WidgetsBindingOb
     final notifGranted = reliability.value?.notifications ?? true;
     final exactGranted = reliability.value?.exactAlarm ?? true;
     final batteryUnrestricted = ref.watch(batteryUnrestrictedProvider).value ?? false;
+    final overlayGranted = ref.watch(overlayGrantedProvider).value;
     // A stale past pausedUntil is inert — treat it as not paused for display.
     final rawPaused = ref.watch(pausedUntilProvider).value;
     final pausedUntil =
@@ -187,6 +189,36 @@ class _SettingsState extends ConsumerState<SettingsScreen> with WidgetsBindingOb
                             setState(() {});
                           },
                         ),
+                        if (overlayGranted != null) ...[
+                          Container(
+                              height: 1,
+                              color: t.line,
+                              margin: const EdgeInsets.symmetric(vertical: 16)),
+                          Text('Show over other apps',
+                              style: body(13.5, FontWeight.w600, t.ink)),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Open the full alarm screen even while the phone is unlocked and you are using another app. Needs the "Display over other apps" permission.',
+                            style: body(12.5, FontWeight.w400, t.ink3, height: 1.5),
+                          ),
+                          const SizedBox(height: 10),
+                          // On only when it will actually work: a revoked or
+                          // refused permission reads as Off.
+                          TkSegmented<bool>(
+                            options: const [false, true],
+                            value: overlayGranted &&
+                                (prefs.getBool('forceShowAlarm') ?? false),
+                            labelOf: (v) => v ? 'On' : 'Off',
+                            onChanged: (v) async {
+                              await prefs.setBool('forceShowAlarm', v);
+                              if (v && !overlayGranted) {
+                                await Permission.systemAlertWindow.request();
+                                ref.invalidate(overlayGrantedProvider);
+                              }
+                              if (mounted) setState(() {});
+                            },
+                          ),
+                        ],
                       ]),
                     ),
                   ),

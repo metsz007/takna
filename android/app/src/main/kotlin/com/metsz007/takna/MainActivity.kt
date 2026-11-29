@@ -1,5 +1,6 @@
 package com.metsz007.takna
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
@@ -8,6 +9,7 @@ import android.media.AudioAttributes
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
@@ -29,6 +31,12 @@ private const val RAMP_DURATION_MS = 45_000L
 private const val RAMP_STEP_MS = 3_000L    // step cadence (~15 steps)
 
 class MainActivity : FlutterActivity() {
+    companion object {
+        // Read by ForceShowReceiver (same process).
+        @Volatile var resumed = false
+            private set
+    }
+
     private var ringtone: Ringtone? = null
     private var vibrator: Vibrator? = null
     private val rampHandler = Handler(Looper.getMainLooper())
@@ -38,6 +46,48 @@ class MainActivity : FlutterActivity() {
     // XML covers two fixed entries, which is all this feature is.
     private var shortcutChannel: MethodChannel? = null
     private var pendingShortcut: String? = null
+
+    // Where Snooze/Dismiss should return to. `away` = not on screen since the
+    // last onStop; `arrivedByNotification` = the latest trip from away to on
+    // screen was caused by a notification (full-screen intent or tap), i.e.
+    // something other than Takna was showing before the alarm.
+    private var away = true
+    private var notificationIntent = false
+    private var arrivedByNotification = false
+    private var pendingLeave: MethodChannel.Result? = null
+
+    // The action flutter_local_notifications puts on its launch intents.
+    private fun isNotification(intent: Intent?) = intent?.action == "SELECT_NOTIFICATION"
+
+    private fun completeLeave() {
+        pendingLeave?.success(true)
+        pendingLeave = null
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        notificationIntent = isNotification(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        if (away) arrivedByNotification = notificationIntent
+        notificationIntent = false
+        away = false
+        completeLeave() // came back before ever stopping — never strand the UI
+    }
+
+    override fun onPause() {
+        super.onPause()
+        resumed = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        away = true
+        completeLeave()
+    }
 
     private fun shortcutIdFrom(intent: Intent?): String? = when (intent?.action) {
         "com.metsz007.takna.NEW_REMINDER" -> "new_reminder"
@@ -141,6 +191,25 @@ class MainActivity : FlutterActivity() {
                         setTorch(false) // an alarm that ends any way kills the LED
                         result.success(null)
                     }
+                    // TaknaComponentFactory is only honored on API 28+.
+                    "forceShowSupported" ->
+                        result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+                    "leaveAlarm" -> {
+                        // Hand the screen back to whatever the alarm covered: the
+                        // lock screen, or the app/launcher underneath. Replies
+                        // false when the user was already inside Takna. A true
+                        // reply waits for onStop so Dart only swaps routes once
+                        // nothing of Takna is visible.
+                        val locked = (getSystemService(Context.KEYGUARD_SERVICE)
+                            as KeyguardManager).isKeyguardLocked
+                        if ((locked || arrivedByNotification) && moveTaskToBack(true)) {
+                            arrivedByNotification = false
+                            pendingLeave = result
+                            if (away) completeLeave()
+                        } else {
+                            result.success(false)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -167,12 +236,17 @@ class MainActivity : FlutterActivity() {
     // singleTop: a shortcut tapped while the app is alive delivers here, not a
     // fresh main() — push the tag to Dart to route the live navigator.
     override fun onNewIntent(intent: Intent) {
+        // Before super: a leave in flight must finish (route → home) ahead of the
+        // new alarm's route, or it would close the alarm that just arrived.
+        completeLeave()
+        notificationIntent = isNotification(intent)
         super.onNewIntent(intent)
         setIntent(intent)
         shortcutIdFrom(intent)?.let { shortcutChannel?.invokeMethod("shortcut", it) }
     }
 
     override fun onDestroy() {
+        completeLeave()
         rampHandler.removeCallbacksAndMessages(null)
         ringtone?.stop()
         vibrator?.cancel()

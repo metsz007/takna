@@ -39,6 +39,8 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
   // ringing. Loaded from prefs; _flashOn ping-pongs the current phase.
   bool _flashOn = false;
   Timer? _flashTimer;
+  // Snoozed/dismissed: render a blank surface while the OS takes us off screen.
+  bool _done = false;
   // The reminder's checklist items, from the same getById as notes/soundKey.
   // Display-only at ring time; check-off is the ephemeral _checked set below.
   List<String> _checklist = const [];
@@ -160,8 +162,27 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     try {
       await ref.read(reminderRepositoryProvider).dismiss(p.reminderId);
     } finally {
-      if (mounted) context.go('/');
+      await _leave();
     }
+  }
+
+  /// Closes the ring screen onto whatever it covered (lock screen / other app).
+  /// Only an alarm that rang while the user was inside Takna lands on home.
+  Future<void> _leave() async {
+    if (!mounted) return;
+    // No frames are drawn once backgrounded, so dispose may not run until the
+    // next open — silence the timers (torch blink included) here.
+    _tick.cancel();
+    _flashTimer?.cancel();
+    setState(() => _done = true);
+    try {
+      _native.invokeMethod('setTorch', {'on': false}).ignore();
+      await _native.invokeMethod<bool>('leaveAlarm');
+    } catch (_) {
+      // No native support (iOS) — fall through to home.
+    }
+    // The next open starts on home, not on a stale ring screen.
+    if (mounted) context.go('/');
   }
 
   void _checkAnswer() {
@@ -189,11 +210,12 @@ class _AlarmScreenState extends ConsumerState<AlarmScreen> {
     _tts.stop();
     await _native.invokeMethod('stopAlarm');
     await ref.read(reminderRepositoryProvider).snooze(p.reminderId, minutes);
-    if (mounted) context.go('/');
+    await _leave();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_done) return const Scaffold(backgroundColor: Color(0xFF173B44));
     final p = parsePayload(widget.payload);
     final now = DateTime.now();
     const heroInk = Color(0xFFF2EBDA);

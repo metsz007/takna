@@ -115,7 +115,13 @@ GoRouter buildRouter({required bool onboarded}) => GoRouter(
                 _fadePage(s, const TemplatesScreen(), slide: true)),
         GoRoute(
             path: '/alarm',
-            pageBuilder: (_, s) =>
-                _fadePage(s, AlarmScreen(payload: s.extra as String?))),
+            // Keyed by payload (unique per occurrence): after a backgrounded
+            // dismiss no frame may run before the next alarm routes here, and
+            // a reused State would skip initState — i.e. not ring.
+            pageBuilder: (_, s) => _fadePage(
+                s,
+                AlarmScreen(
+                    key: ValueKey(s.extra as String?),
+                    payload: s.extra as String?))),
       ],
     );
